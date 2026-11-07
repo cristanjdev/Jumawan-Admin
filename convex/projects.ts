@@ -1,17 +1,24 @@
 import { query, mutation } from "./_generated/server";
+import { adminMutation } from "./auth";
 import { v } from "convex/values";
 
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    return await ctx.db.query("projects").withIndex("by_order").collect();
+    return await ctx.db
+      .query("projects")
+      .withIndex("by_order")
+      .collect();
   },
 });
 
 export const listFeatured = query({
   args: {},
   handler: async (ctx) => {
-    const all = await ctx.db.query("projects").withIndex("by_order").collect();
+    const all = await ctx.db
+      .query("projects")
+      .withIndex("by_order")
+      .collect();
     return all.filter((p) => p.featured);
   },
 });
@@ -23,7 +30,7 @@ export const getById = query({
   },
 });
 
-export const create = mutation({
+export const create = adminMutation({
   args: {
     title: v.string(),
     description: v.string(),
@@ -46,7 +53,7 @@ export const create = mutation({
   },
 });
 
-export const update = mutation({
+export const update = adminMutation({
   args: {
     id: v.id("projects"),
     title: v.optional(v.string()),
@@ -67,6 +74,7 @@ export const update = mutation({
   },
   handler: async (ctx, args) => {
     const { id, ...updates } = args;
+    // Filter out undefined values
     const cleanUpdates: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(updates)) {
       if (value !== undefined) cleanUpdates[key] = value;
@@ -76,7 +84,7 @@ export const update = mutation({
   },
 });
 
-export const remove = mutation({
+export const remove = adminMutation({
   args: { id: v.id("projects") },
   handler: async (ctx, args) => {
     await ctx.db.delete(args.id);

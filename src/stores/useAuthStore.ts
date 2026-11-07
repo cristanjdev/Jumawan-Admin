@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { convexClient } from '@/lib/convexClient';
+import { convexClient, ADMIN_TOKEN_KEY } from '@/lib/convexClient';
 import { api } from 'convex/_generated/api';
 
 interface AdminUser {
@@ -15,7 +15,7 @@ interface AuthState {
     signOut: () => Promise<void>;
 }
 
-const TOKEN_KEY = 'admin_session_token';
+const TOKEN_KEY = ADMIN_TOKEN_KEY;
 
 export const useAuthStore = create<AuthState>((set) => ({
     user: null,
