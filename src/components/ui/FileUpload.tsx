@@ -7,6 +7,7 @@ import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { convexClient } from '@/lib/convexClient'
 import { api } from 'convex/_generated/api'
 import { useToast } from '@/hooks/use-toast'
+import { compressImage } from '@/lib/compressImage'
 
 interface FileUploadProps {
   onUpload: (url: string) => void
@@ -66,9 +67,10 @@ export const FileUpload = ({ onUpload, onRemove, currentImage, folder, className
     await uploadFile(file)
   }
 
-  const uploadFile = async (file: File) => {
+  const uploadFile = async (original: File) => {
     try {
       setUploading(true)
+      const file = await compressImage(original, folder)
 
       // Get upload URL from Convex
       const uploadUrl = await convexClient.mutation(api.files.generateUploadUrl, {})
