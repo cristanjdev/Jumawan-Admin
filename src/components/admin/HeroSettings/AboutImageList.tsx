@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent } from '@/components/ui/card';
 import { Edit2, Trash2, ImageIcon, ChevronUp, ChevronDown } from 'lucide-react';
+import { SiteImage } from '@/components/ui/SiteImage'
 
 interface AboutImageListProps {
     readonly images: AboutSectionImage[];
@@ -80,7 +81,7 @@ export function AboutImageList({ images, loading, onEdit, onDelete, onToggleActi
                                 </Button>
                             </div>
                             <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-navy-900 flex-shrink-0">
-                                <img
+                                <SiteImage
                                     src={img.image_url}
                                     alt={img.label}
                                     className="w-full h-full object-cover"

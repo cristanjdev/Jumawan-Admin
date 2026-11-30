@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { useEducationStore } from '@/stores/useEducationStore'
+import { loadOnce } from '@/lib/loadOnce'
 
 export const useEducation = () => {
   const store = useEducationStore()
 
   useEffect(() => {
-    store.fetchEducation()
+    loadOnce('education', [], store.fetchEducation, () => !!useEducationStore.getState().error)
   }, [])
 
   return {

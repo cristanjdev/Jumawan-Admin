@@ -8,6 +8,7 @@ import { convexClient } from '@/lib/convexClient'
 import { api } from 'convex/_generated/api'
 import { useToast } from '@/hooks/use-toast'
 import { compressImage } from '@/lib/compressImage'
+import { SiteImage } from '@/components/ui/SiteImage'
 
 interface FileUploadProps {
   onUpload: (url: string) => void
@@ -127,7 +128,7 @@ export const FileUpload = ({ onUpload, onRemove, currentImage, folder, className
           {preview ? (
             <div className="space-y-3">
               <div className="relative">
-                <img
+                <SiteImage
                   src={preview}
                   alt="Preview"
                   className="w-full h-32 object-cover rounded-lg border"

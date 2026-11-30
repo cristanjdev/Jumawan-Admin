@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useHeroSettingsStore } from '@/stores/useHeroSettingsStore';
+import { loadOnce } from '@/lib/loadOnce';
 
 export function useHeroSettings() {
     const store = useHeroSettingsStore();
 
     useEffect(() => {
-        store.fetchSettings();
+        loadOnce('heroSettings', [], store.fetchSettings, () => !!useHeroSettingsStore.getState().error);
         const unsubscribe = store.subscribeToChanges();
         return () => unsubscribe();
     }, []);

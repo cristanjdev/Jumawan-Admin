@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { useCertificateStore } from '@/stores/useCertificateStore';
 import { CreateCertificateInput, UpdateCertificateInput } from '@/lib/types';
+import { loadOnce } from '@/lib/loadOnce';
 
 export const useCertificates = (page = 1, limit = 100) => {
   const store = useCertificateStore();
 
   useEffect(() => {
-    store.fetchCertificates(page, limit);
+    loadOnce('certificates', [page, limit], () => store.fetchCertificates(page, limit), () => !!useCertificateStore.getState().error);
     const unsubscribe = store.subscribeToChanges();
     return () => unsubscribe();
   }, [page, limit]);

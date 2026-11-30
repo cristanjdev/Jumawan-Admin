@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { useExperienceStore } from '@/stores/useExperienceStore';
 import { CreateWorkExperienceInput, UpdateWorkExperienceInput } from '@/lib/types';
+import { loadOnce } from '@/lib/loadOnce';
 
 export const useWorkExperiences = (page = 1, limit = 100) => {
   const store = useExperienceStore();
 
   useEffect(() => {
-    store.fetchExperiences(page, limit);
+    loadOnce('workExperience', [page, limit], () => store.fetchExperiences(page, limit), () => !!useExperienceStore.getState().error);
     const unsubscribe = store.subscribeToChanges();
     return () => unsubscribe();
   }, [page, limit]);

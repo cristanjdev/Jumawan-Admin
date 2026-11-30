@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { siteCopy } from '@/lib/siteImage'
 
 interface OptimizedImageProps {
   src: string
@@ -26,7 +27,8 @@ export const OptimizedImage = ({
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          img.src = src
+          // The public site's small copy first; the original from Convex if the site doesn't have it
+          img.src = siteCopy(src) ?? src
           observer.disconnect()
         }
       },
@@ -42,6 +44,11 @@ export const OptimizedImage = ({
   }
 
   const handleError = () => {
+    const img = imgRef.current
+    if (img && src && img.src !== src && siteCopy(src)) {
+      img.src = src
+      return
+    }
     setHasError(true)
     onError?.()
   }

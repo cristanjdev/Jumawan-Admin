@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useAboutSectionStore } from '@/stores/useAboutSectionStore';
+import { loadOnce } from '@/lib/loadOnce';
 
 export function useAboutSection() {
     const store = useAboutSectionStore();
 
     useEffect(() => {
-        store.fetchImages();
+        loadOnce('aboutImages', [], store.fetchImages, () => !!useAboutSectionStore.getState().error);
     }, []);
 
     return {

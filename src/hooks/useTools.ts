@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useToolStore } from '@/stores/useToolStore';
+import { loadOnce } from '@/lib/loadOnce';
 
 export function useTools(page = 1, limit = 100) {
   const store = useToolStore();
 
   useEffect(() => {
-    store.fetchTools(page, limit);
+    loadOnce('tools', [page, limit], () => store.fetchTools(page, limit), () => !!useToolStore.getState().error);
     const unsubscribe = store.subscribeToChanges();
     return () => unsubscribe();
   }, [page, limit]);

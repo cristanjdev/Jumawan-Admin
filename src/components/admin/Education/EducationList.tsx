@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Edit, Trash2, GraduationCap } from 'lucide-react'
+import { SiteImage } from '@/components/ui/SiteImage'
 
 interface EducationListProps {
   education: Education[]
@@ -17,7 +18,7 @@ export const EducationList = ({ education, onEdit, onDelete }: EducationListProp
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-1 gap-4">
             {edu.image_url ? (
-              <img src={edu.image_url} alt="" className="h-16 w-24 shrink-0 rounded-md object-cover" />
+              <SiteImage src={edu.image_url} alt="" className="h-16 w-24 shrink-0 rounded-md object-cover" />
             ) : (
               <div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-md bg-navy-700">
                 <GraduationCap className="h-6 w-6 text-muted-foreground" />

@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useSkillCategoryStore } from '@/stores/useSkillCategoryStore';
+import { loadOnce } from '@/lib/loadOnce';
 
 export function useSkillCategories() {
     const store = useSkillCategoryStore();
 
     useEffect(() => {
-        store.fetchCategories();
+        loadOnce('skillCategories', [], store.fetchCategories, () => !!useSkillCategoryStore.getState().error);
     }, []);
 
     return {

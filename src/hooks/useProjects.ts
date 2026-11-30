@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useProjectStore } from '@/stores/useProjectStore';
 import { CreateProjectInput, UpdateProjectInput } from '@/lib/types';
+import { loadOnce } from '@/lib/loadOnce';
 
 // Adapter to maintain existing hook signature where possible
 export const useProjects = (page = 1, limit = 100) => {
@@ -12,7 +13,7 @@ export const useProjects = (page = 1, limit = 100) => {
   const subscribeToChanges = useProjectStore((state) => state.subscribeToChanges);
 
   useEffect(() => {
-    fetchProjects(page, limit);
+    loadOnce('projects', [page, limit], () => fetchProjects(page, limit), () => !!useProjectStore.getState().error);
     const unsubscribe = subscribeToChanges();
     return () => unsubscribe();
   }, [fetchProjects, subscribeToChanges, page, limit]);
