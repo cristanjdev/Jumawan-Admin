@@ -17,7 +17,13 @@ import {
   LogOut,
   User,
   Menu,
+  Rocket,
+  Loader2,
 } from 'lucide-react'
+import { ConvexError } from 'convex/values'
+import { api } from 'convex/_generated/api'
+import { convexClient } from '@/lib/convexClient'
+import { useToast } from '@/hooks/use-toast'
 import { AdminSidebar } from './AdminSidebar'
 
 export const AdminNavbar = () => {
@@ -28,6 +34,23 @@ export const AdminNavbar = () => {
   const handleSignOut = async () => {
     await signOut()
     navigate('/admin')
+  }
+
+  // The public site shows a snapshot of the content taken when it's built (so visitors don't use the
+  // Convex free plan); publishing rebuilds it with the latest changes
+  const [publishing, setPublishing] = useState(false)
+  const { toast } = useToast()
+  const handlePublish = async () => {
+    setPublishing(true)
+    try {
+      await convexClient.action(api.publish.publishSite)
+      toast({ title: 'Publishing', description: 'The site is rebuilding with your changes. They go live in about a minute.' })
+    } catch (error) {
+      const description = error instanceof ConvexError ? String(error.data) : 'Could not start the update. Please try again.'
+      toast({ title: 'Publish failed', description, variant: 'destructive' })
+    } finally {
+      setPublishing(false)
+    }
   }
 
   return (
@@ -57,8 +80,18 @@ export const AdminNavbar = () => {
           {/* Spacer for desktop alignment if needed, or just let justify-between work */}
           <div className="hidden md:flex"></div>
 
-          {/* User menu - Visible on all screens */}
-          <div className="flex items-center ml-auto">
+          {/* Publish and user menu - Visible on all screens */}
+          <div className="flex items-center gap-2 ml-auto">
+            <Button
+              onClick={handlePublish}
+              disabled={publishing}
+              size="sm"
+              title="Put your changes on the public site"
+              className="bg-primary text-white hover:bg-primary/90"
+            >
+              {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
+              <span className="ml-2">Publish to site</span>
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center space-x-2 text-white hover:bg-navy-700">

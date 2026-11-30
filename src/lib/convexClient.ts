@@ -75,4 +75,16 @@ export const convexClient = {
       return handleAuthError(error);
     }
   },
+
+  /** Actions are all admin-only */
+  async action<A extends FunctionReference<'action'>>(
+    fn: A,
+    args?: Omit<FunctionArgs<A>, 'adminToken'>
+  ): Promise<FunctionReturnType<A>> {
+    try {
+      return await http.action(fn, withToken(getFunctionName(fn), true, args) as FunctionArgs<A>);
+    } catch (error) {
+      return handleAuthError(error);
+    }
+  },
 };
