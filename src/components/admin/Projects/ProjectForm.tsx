@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { Badge } from '@/components/ui/badge'
 import { FileUpload } from '@/components/ui/FileUpload'
 import { Project, ProjectFormData } from '@/lib/types'
+import { useProjectStore } from '@/stores/useProjectStore'
 
 interface ProjectFormProps {
   project?: Project | null
@@ -19,6 +20,9 @@ export const ProjectForm = ({ project, onSubmit, onCancel, isLoading }: ProjectF
   const [formData, setFormData] = useState<ProjectFormData>({
     title: '',
     description: '',
+    about: '',
+    category: '',
+    year: '',
     image_url: '',
     live_url: '',
     github_url: '',
@@ -28,11 +32,21 @@ export const ProjectForm = ({ project, onSubmit, onCancel, isLoading }: ProjectF
   })
   const [techInput, setTechInput] = useState('')
 
+  // The categories already in use, offered as suggestions so a new project joins an existing filter on the site
+  const projects = useProjectStore((state) => state.projects)
+  const categories = useMemo(
+    () => [...new Set(projects.map((p) => p.category).filter((c): c is string => !!c))].sort(),
+    [projects]
+  )
+
   useEffect(() => {
     if (project) {
       setFormData({
         title: project.title,
         description: project.description,
+        about: project.about || '',
+        category: project.category || '',
+        year: project.year || '',
         image_url: project.image_url || '',
         live_url: project.live_url || '',
         github_url: project.github_url || '',
@@ -111,6 +125,47 @@ export const ProjectForm = ({ project, onSubmit, onCancel, isLoading }: ProjectF
           className="bg-navy-700 border-navy-600 text-white"
           rows={3}
         />
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="category" className="text-white text-sm font-medium">Category</Label>
+          <Input
+            id="category"
+            list="project-categories"
+            value={formData.category}
+            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+            placeholder="e.g. Web App"
+            className="bg-navy-700 border-navy-600 text-white h-9"
+          />
+          <datalist id="project-categories">
+            {categories.map((c) => <option key={c} value={c} />)}
+          </datalist>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="year" className="text-white text-sm font-medium">Year</Label>
+          <Input
+            id="year"
+            value={formData.year}
+            onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+            placeholder="e.g. 2026"
+            inputMode="numeric"
+            className="bg-navy-700 border-navy-600 text-white h-9"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="about" className="text-white text-sm font-medium">About</Label>
+        <Textarea
+          id="about"
+          value={formData.about}
+          onChange={(e) => setFormData({ ...formData, about: e.target.value })}
+          placeholder="What the project does, shown in its details on the site"
+          className="bg-navy-700 border-navy-600 text-white"
+          rows={8}
+        />
+        <p className="text-xs text-gray-400">Leave a blank line between paragraphs.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4">

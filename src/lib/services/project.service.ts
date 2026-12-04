@@ -28,6 +28,9 @@ export const projectService = {
     const id = await convexClient.mutation(api.projects.create, {
       title: project.title,
       description: project.description,
+      about: project.about || undefined,
+      category: project.category || undefined,
+      year: project.year || undefined,
       image_url: project.image_url,
       live_url: project.live_url,
       github_url: project.github_url,

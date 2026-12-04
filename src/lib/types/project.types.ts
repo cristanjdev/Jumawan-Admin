@@ -2,6 +2,11 @@ export interface Project {
   id: string
   title: string
   description: string
+  /** Longer text for the project's details; a blank line starts a new paragraph */
+  about?: string
+  /** Groups the projects into filters on the site, e.g. "Web App" */
+  category?: string
+  year?: string
   image_url?: string
   live_url?: string
   github_url?: string
@@ -15,6 +20,9 @@ export interface Project {
 export interface ProjectFormData {
   title: string
   description: string
+  about: string
+  category: string
+  year: string
   image_url: string
   live_url: string
   github_url: string
