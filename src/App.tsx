@@ -1,148 +1,53 @@
-import { Toaster } from "@/components/ui/toaster"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
-
-import { ProtectedRoute } from "@/components/auth/ProtectedRoute"
-import { AdminLayout } from "@/components/admin/AdminLayout"
-import { LoginForm } from "@/components/auth/LoginForm"
-import { AdminLoadingSpinner } from "@/components/admin/AdminLoadingSpinner"
-import { lazy, Suspense, useEffect } from "react"
-import { useAuthStore } from "@/stores/useAuthStore"
-
-// Lazy load admin pages
-const AdminDashboard = lazy(() => import("./pages/admin/DashboardPage").then(module => ({ default: module.DashboardPage })))
-const ProjectsManagement = lazy(() => import("./pages/admin/ProjectsPage").then(module => ({ default: module.ProjectsPage })))
-const CertificatesManagement = lazy(() => import("./pages/admin/CertificatesPage").then(module => ({ default: module.CertificatesPage })))
-const EducationManagement = lazy(() => import("./pages/admin/EducationPage").then(module => ({ default: module.EducationPage })))
-const WorkExperienceManagement = lazy(() => import("./pages/admin/WorkExperiencePage").then(module => ({ default: module.WorkExperiencePage })))
-const ToolsManagement = lazy(() => import("./pages/admin/ToolsPage").then(module => ({ default: module.ToolsPage })))
-const ContactManagement = lazy(() => import("./pages/admin/ContactPage").then(module => ({ default: module.ContactPage })))
-const AnalyticsPage = lazy(() => import("./pages/admin/AnalyticsPage").then(module => ({ default: module.AnalyticsPage })))
-const HeroSettingsPage = lazy(() => import("./pages/admin/HeroSettingsPage").then(module => ({ default: module.HeroSettingsPage })))
-const AboutSectionPage = lazy(() => import("./pages/admin/AboutSectionPage").then(module => ({ default: module.AboutSectionPage })))
-const SkillsPage = lazy(() => import("./pages/admin/SkillsPage").then(module => ({ default: module.SkillsPage })))
+import { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Toaster } from '@/components/ui/toaster'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
+import { AdminLayout } from '@/components/admin/AdminLayout'
+import { LoginForm } from '@/components/auth/LoginForm'
+import { useAuthStore } from '@/stores/useAuthStore'
+import { LazyPages } from '@/lib/routePrefetch'
 
 const queryClient = new QueryClient()
 
 const App = () => {
-  const checkSession = useAuthStore((state) => state.checkSession);
+  const checkSession = useAuthStore((state) => state.checkSession)
 
   useEffect(() => {
-    checkSession();
-  }, [checkSession]);
+    checkSession()
+  }, [checkSession])
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
+      <TooltipProvider delayDuration={250}>
         <Toaster />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Navigate to="/admin" replace />} />
-
-            {/* Admin Routes */}
             <Route path="/admin" element={<LoginForm />} />
-            <Route path="/admin/dashboard" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <AdminDashboard />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/hero" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <HeroSettingsPage />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/about" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <AboutSectionPage />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/skills" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <SkillsPage />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/projects" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <ProjectsManagement />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/certificates" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <CertificatesManagement />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/work-experience" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <WorkExperienceManagement />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/education" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <EducationManagement />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/tools" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <ToolsManagement />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/contact" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <ContactManagement />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/analytics" element={
-              <ProtectedRoute>
-                <AdminLayout>
-                  <Suspense fallback={<AdminLoadingSpinner />}>
-                    <AnalyticsPage />
-                  </Suspense>
-                </AdminLayout>
-              </ProtectedRoute>
-            } />
 
-            {/* Catch-all redirect to admin */}
+            {/* Persistent Admin Shell Route — sidebar & topbar stay mounted seamlessly across all pages */}
+            <Route
+              element={
+                <ProtectedRoute>
+                  <AdminLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/admin/dashboard" element={<LazyPages.Dashboard />} />
+              <Route path="/admin/hero" element={<LazyPages.Hero />} />
+              <Route path="/admin/about" element={<LazyPages.About />} />
+              <Route path="/admin/skills" element={<LazyPages.Skills />} />
+              <Route path="/admin/projects" element={<LazyPages.Projects />} />
+              <Route path="/admin/certificates" element={<LazyPages.Certificates />} />
+              <Route path="/admin/work-experience" element={<LazyPages.WorkExperience />} />
+              <Route path="/admin/education" element={<LazyPages.Education />} />
+              <Route path="/admin/tools" element={<LazyPages.Tools />} />
+              <Route path="/admin/contact" element={<LazyPages.Contact />} />
+              <Route path="/admin/analytics" element={<LazyPages.Analytics />} />
+            </Route>
+
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
         </BrowserRouter>
@@ -152,4 +57,3 @@ const App = () => {
 }
 
 export default App
-

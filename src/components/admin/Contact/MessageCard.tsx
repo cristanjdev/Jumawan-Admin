@@ -1,171 +1,197 @@
-import { Card, CardContent } from '@/components/ui/card'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { 
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Trash2, Mail, MailOpen, Reply, Archive } from 'lucide-react'
+import {
+  Trash2,
+  Mail,
+  MailOpen,
+  Reply,
+  Archive,
+  Copy,
+  Check,
+  ArrowLeft,
+  Inbox,
+} from 'lucide-react'
 import { ContactMessage, MessageStatus } from '@/lib/types'
+import { ConfirmDeleteDialog, EmptyState, StatusBadge } from '@/components/admin/shared'
+import { formatDateTime } from '@/lib/utils'
 
 interface MessageCardProps {
-  message: ContactMessage
+  message: ContactMessage | null
+  updating?: boolean
   onStatusUpdate: (id: string, status: MessageStatus) => void
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void> | void
+  onBackMobile?: () => void
 }
 
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'unread': return 'bg-red-500'
-    case 'read': return 'bg-blue-500'
-    case 'replied': return 'bg-green-500'
-    case 'archived': return 'bg-gray-500'
-    default: return 'bg-gray-500'
+export const MessageCard = ({
+  message,
+  updating = false,
+  onStatusUpdate,
+  onDelete,
+  onBackMobile,
+}: MessageCardProps) => {
+  const [copied, setCopied] = useState(false)
+
+  if (!message) {
+    return (
+      <EmptyState
+        icon={<Inbox className="h-4 w-4" />}
+        title="Select a message"
+        description="Choose a conversation on the left — or use ↑ / ↓ arrows — to read and triage."
+        className="h-full min-h-[380px] border-0 bg-transparent"
+      />
+    )
   }
-}
 
-const getStatusIcon = (status: string) => {
-  switch (status) {
-    case 'unread': return <Mail className="w-4 h-4" />
-    case 'read': return <MailOpen className="w-4 h-4" />
-    case 'replied': return <Reply className="w-4 h-4" />
-    case 'archived': return <Archive className="w-4 h-4" />
-    default: return <Mail className="w-4 h-4" />
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(message.email)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // Clipboard unavailable
+    }
   }
-}
 
-export const MessageCard = ({ message, onStatusUpdate, onDelete }: MessageCardProps) => {
+  const mailtoHref = `mailto:${message.email}${
+    message.subject ? `?subject=${encodeURIComponent(`Re: ${message.subject}`)}` : ''
+  }`
+
   return (
-    <Card className="bg-navy-800 border-navy-700 hover:border-primary/30 transition-all duration-200">
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex-1">
-            <div className="flex items-center space-x-3 mb-2">
-              <h3 className="text-lg font-semibold text-white hover:text-primary transition-colors">
-                {message.name}
-              </h3>
-              <Badge 
-                variant="secondary" 
-                className={`text-xs ${getStatusColor(message.status)} flex items-center gap-1`}
+    <div className="flex h-full min-h-[420px] flex-col">
+      {/* Reading header */}
+      <div className="border-b border-border px-6 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            {onBackMobile && (
+              <button
+                type="button"
+                onClick={onBackMobile}
+                className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground lg:hidden"
               >
-                {getStatusIcon(message.status)}
-                {message.status}
-              </Badge>
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to list
+              </button>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
+                {message.name}
+              </h2>
+              <StatusBadge tone={message.status} label={message.status} dot />
             </div>
-            <div className="flex items-center space-x-4 text-sm text-muted-foreground mb-3">
-              <span>{message.email}</span>
-              {message.subject && (
-                <>
-                  <span>•</span>
-                  <span className="font-medium text-gray-200">{message.subject}</span>
-                </>
-              )}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {new Date(message.created_at).toLocaleString()}
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span className="font-mono text-[11px]">{message.email}</span>
+              <button
+                type="button"
+                onClick={copyEmail}
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                title="Copy email address"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3 w-3 text-status-success" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Copy
+                  </>
+                )}
+              </button>
+              <span>·</span>
+              <span className="tabular-nums">{formatDateTime(message.created_at)}</span>
             </div>
           </div>
-          
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button size="sm" variant="outline" className="text-red-500 hover:text-red-700 hover:bg-red-500/10 hover:border-red-500/30">
-                <Trash2 className="w-4 h-4" />
+
+          <ConfirmDeleteDialog
+            title="Delete message"
+            description={`Permanently delete the message from ${message.name} (${message.email})? This cannot be undone.`}
+            onConfirm={() => onDelete(message.id)}
+            trigger={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Delete message"
+                className="hover:bg-status-danger/10 hover:text-status-danger"
+              >
+                <Trash2 className="h-4 w-4" />
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="bg-navy-800 border-navy-700">
-              <AlertDialogHeader>
-                <AlertDialogTitle className="text-white">Delete Message</AlertDialogTitle>
-                <AlertDialogDescription className="text-muted-foreground">
-                  Are you sure you want to delete this message from {message.name}? This action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => onDelete(message.id)}
-                  className="bg-red-600 hover:bg-red-700"
-                >
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            }
+          />
         </div>
-        
-        <p className="text-gray-300 mb-4 whitespace-pre-wrap leading-relaxed">
+
+        {message.subject && (
+          <p className="mt-3 text-sm font-medium text-foreground">{message.subject}</p>
+        )}
+      </div>
+
+      {/* Scrollable Body */}
+      <div className="flex-1 overflow-y-auto px-6 py-5">
+        <p className="max-w-prose whitespace-pre-wrap text-sm leading-7 text-foreground/90">
           {message.message}
         </p>
-        
-        <div className="flex flex-wrap gap-2">
+      </div>
+
+      {/* Bottom Triage Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-inset/70 px-6 py-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           {message.status === 'unread' && (
             <Button
               size="sm"
               variant="outline"
+              disabled={updating}
               onClick={() => onStatusUpdate(message.id, 'read')}
-              className="hover:bg-primary/10 hover:border-primary/30"
             >
-              <MailOpen className="w-3 h-3 mr-1" />
-              Mark as Read
+              <MailOpen className="h-3.5 w-3.5" />
+              Mark read
             </Button>
           )}
-          
-          {message.status === 'read' && (
+
+          {message.status !== 'replied' && (
             <Button
               size="sm"
               variant="outline"
+              disabled={updating}
               onClick={() => onStatusUpdate(message.id, 'replied')}
-              className="hover:bg-primary/10 hover:border-primary/30"
             >
-              <Reply className="w-3 h-3 mr-1" />
-              Mark as Replied
+              <Reply className="h-3.5 w-3.5" />
+              Mark replied
             </Button>
           )}
-          
-          {message.status !== 'archived' && (
+
+          {message.status !== 'archived' ? (
             <Button
               size="sm"
               variant="outline"
+              disabled={updating}
               onClick={() => onStatusUpdate(message.id, 'archived')}
-              className="hover:bg-primary/10 hover:border-primary/30"
             >
-              <Archive className="w-3 h-3 mr-1" />
+              <Archive className="h-3.5 w-3.5" />
               Archive
             </Button>
-          )}
-          
-          {message.status === 'archived' && (
+          ) : (
             <Button
               size="sm"
               variant="outline"
+              disabled={updating}
               onClick={() => onStatusUpdate(message.id, 'read')}
-              className="hover:bg-primary/10 hover:border-primary/30"
             >
-              <MailOpen className="w-3 h-3 mr-1" />
-              Unarchive
+              <MailOpen className="h-3.5 w-3.5" />
+              Move to read
             </Button>
           )}
-          
-          <Button
-            size="sm"
-            variant="outline"
-            asChild
-            className="hover:bg-primary/10 hover:border-primary/30"
-          >
-            <a href={`mailto:${message.email}${message.subject ? `?subject=Re: ${message.subject}` : ''}`}>
-              <Mail className="w-3 h-3 mr-1" />
-              Reply
-            </a>
-          </Button>
         </div>
-      </CardContent>
-    </Card>
+
+        <Button size="sm" asChild>
+          <a href={mailtoHref}>
+            <Mail className="h-3.5 w-3.5" />
+            Reply via email
+          </a>
+        </Button>
+      </div>
+    </div>
   )
 }
-

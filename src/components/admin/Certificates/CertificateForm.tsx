@@ -10,29 +10,46 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from '@/components/ui/select'
 import { Certificate, CertificateFormData } from '@/lib/types'
+import { FormSection, FormActionsFooter } from '@/components/admin/shared'
 
 interface CertificateFormProps {
   certificate?: Certificate | null
+  defaultType?: 'participation' | 'recognition'
+  nextOrderIndex?: number
   onSubmit: (data: Omit<Certificate, 'id' | 'created_at' | 'updated_at'>) => Promise<void>
   onCancel: () => void
   isLoading?: boolean
 }
 
-export const CertificateForm = ({ certificate, onSubmit, onCancel, isLoading }: CertificateFormProps) => {
-  const [formData, setFormData] = useState<CertificateFormData>({
-    title: '',
-    issuer: '',
-    issue_date: '',
-    credential_id: '',
-    credential_url: '',
-    verification_image_url: '',
-    image_url: '',
-    description: '',
-    order_index: 0,
-    type: 'participation'
-  })
+const createEmpty = (
+  defaultType: 'participation' | 'recognition',
+  nextOrderIndex: number
+): CertificateFormData => ({
+  title: '',
+  issuer: '',
+  issue_date: '',
+  credential_id: '',
+  credential_url: '',
+  verification_image_url: '',
+  image_url: '',
+  description: '',
+  order_index: nextOrderIndex,
+  type: defaultType,
+})
+
+export const CertificateForm = ({
+  certificate,
+  defaultType = 'participation',
+  nextOrderIndex = 0,
+  onSubmit,
+  onCancel,
+  isLoading,
+}: CertificateFormProps) => {
+  const [formData, setFormData] = useState<CertificateFormData>(() =>
+    createEmpty(defaultType, nextOrderIndex)
+  )
 
   useEffect(() => {
     if (certificate) {
@@ -46,146 +63,182 @@ export const CertificateForm = ({ certificate, onSubmit, onCancel, isLoading }: 
         image_url: certificate.image_url || '',
         description: certificate.description || '',
         order_index: certificate.order_index,
-        type: certificate.type || 'participation'
+        type: certificate.type || 'participation',
       })
+    } else {
+      setFormData(createEmpty(defaultType, nextOrderIndex))
     }
-  }, [certificate])
+  }, [certificate, defaultType, nextOrderIndex])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await onSubmit(formData)
+    await onSubmit({
+      ...formData,
+      title: formData.title.trim(),
+      issuer: formData.issuer.trim(),
+      credential_id: formData.credential_id?.trim() || '',
+      credential_url: formData.credential_url?.trim() || '',
+      description: formData.description?.trim() || '',
+    })
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-3 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="title" className="text-white text-sm font-medium">Title *</Label>
+      <FormSection title="Certificate Details">
+        <div className="space-y-1.5">
+          <Label htmlFor="cert-title" className="text-xs font-medium text-foreground">
+            Title *
+          </Label>
           <Input
-            id="title"
+            id="cert-title"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            placeholder="Certificate title"
+            placeholder="e.g. TOPCIT Level 3 Certification"
             required
-            className="bg-navy-700 border-navy-600 text-white h-9"
           />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="issuer" className="text-white text-sm font-medium">Issuer *</Label>
-          <Input
-            id="issuer"
-            value={formData.issuer}
-            onChange={(e) => setFormData({ ...formData, issuer: e.target.value })}
-            placeholder="Issuing organization"
-            required
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="type" className="text-white text-sm font-medium">Type</Label>
-          <Select
-            value={formData.type}
-            onValueChange={(value: 'participation' | 'recognition') =>
-              setFormData({ ...formData, type: value })
-            }
-          >
-            <SelectTrigger className="bg-navy-700 border-navy-600 text-white h-9">
-              <SelectValue placeholder="Select type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="participation">Participation</SelectItem>
-              <SelectItem value="recognition">Recognition</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="issue_date" className="text-white text-sm font-medium">Issue Date *</Label>
-          <Input
-            id="issue_date"
-            type="date"
-            value={formData.issue_date}
-            onChange={(e) => setFormData({ ...formData, issue_date: e.target.value })}
-            required
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="credential_id" className="text-white text-sm font-medium">Credential ID</Label>
-          <Input
-            id="credential_id"
-            value={formData.credential_id}
-            onChange={(e) => setFormData({ ...formData, credential_id: e.target.value })}
-            placeholder="Certificate ID or verification code"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="order_index" className="text-white text-sm font-medium">Order Index</Label>
-          <Input
-            id="order_index"
-            type="number"
-            value={formData.order_index}
-            onChange={(e) => setFormData({ ...formData, order_index: parseInt(e.target.value) || 0 })}
-            placeholder="Display order"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-      </div>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="cert-issuer" className="text-xs font-medium text-foreground">
+              Issuer *
+            </Label>
+            <Input
+              id="cert-issuer"
+              value={formData.issuer}
+              onChange={(e) => setFormData({ ...formData, issuer: e.target.value })}
+              placeholder="Issuing organization"
+              required
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="credential_url" className="text-white text-sm font-medium">Verification URL</Label>
-        <Input
-          id="credential_url"
-          value={formData.credential_url}
-          onChange={(e) => setFormData({ ...formData, credential_url: e.target.value })}
-          placeholder="URL to verify certificate"
-          className="bg-navy-700 border-navy-600 text-white h-9"
-        />
-      </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="cert-type" className="text-xs font-medium text-foreground">
+              Category
+            </Label>
+            <Select
+              value={formData.type}
+              onValueChange={(value: 'participation' | 'recognition') =>
+                setFormData({ ...formData, type: value })
+              }
+            >
+              <SelectTrigger id="cert-type">
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="participation">Participation</SelectItem>
+                <SelectItem value="recognition">Recognition</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
-      <div className="space-y-2">
-        <Label className="text-white text-sm font-medium">Verification Proof Image</Label>
-        <p className="text-xs text-muted-foreground">Upload an image as proof of verification (optional)</p>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="cert-date" className="text-xs font-medium text-foreground">
+              Issue Date *
+            </Label>
+            <Input
+              id="cert-date"
+              type="date"
+              value={formData.issue_date}
+              onChange={(e) => setFormData({ ...formData, issue_date: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="cert-order" className="text-xs font-medium text-foreground">
+              Display Order
+            </Label>
+            <Input
+              id="cert-order"
+              type="number"
+              value={formData.order_index}
+              onChange={(e) =>
+                setFormData({ ...formData, order_index: parseInt(e.target.value, 10) || 0 })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="cert-desc" className="text-xs font-medium text-foreground">
+            Description
+          </Label>
+          <Textarea
+            id="cert-desc"
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            placeholder="Short context about what this certificate recognizes"
+            rows={3}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Certificate Image"
+        description="Main scan or digital certificate displayed on the card and zoom modal."
+      >
         <FileUpload
-          onUpload={(url) => setFormData({ ...formData, verification_image_url: url })}
-          onRemove={() => setFormData({ ...formData, verification_image_url: '' })}
-          currentImage={formData.verification_image_url}
           folder="certificates"
+          previewMode="landscape"
+          currentImage={formData.image_url}
+          onUpload={(url) => setFormData((prev) => ({ ...prev, image_url: url }))}
+          onRemove={() => setFormData((prev) => ({ ...prev, image_url: '' }))}
         />
-      </div>
+      </FormSection>
 
-      <div className="space-y-2">
-        <Label htmlFor="description" className="text-white text-sm font-medium">Description</Label>
-        <Textarea
-          id="description"
-          value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          placeholder="Certificate description"
-          className="bg-navy-700 border-navy-600 text-white"
-          rows={3}
+      <FormSection
+        title="Verification (Optional)"
+        description="Credential ID, verification link, or a screenshot proving authenticity."
+      >
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="cert-cred-id" className="text-xs font-medium text-foreground">
+              Credential ID
+            </Label>
+            <Input
+              id="cert-cred-id"
+              value={formData.credential_id}
+              onChange={(e) => setFormData({ ...formData, credential_id: e.target.value })}
+              placeholder="e.g. CERT-2026-0142"
+              className="font-mono text-xs"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="cert-cred-url" className="text-xs font-medium text-foreground">
+              Verification URL
+            </Label>
+            <Input
+              id="cert-cred-url"
+              type="url"
+              value={formData.credential_url}
+              onChange={(e) => setFormData({ ...formData, credential_url: e.target.value })}
+              placeholder="https://..."
+            />
+          </div>
+        </div>
+
+        <FileUpload
+          label="Verification Proof Screenshot"
+          folder="certificates"
+          previewMode="landscape"
+          currentImage={formData.verification_image_url}
+          onUpload={(url) => setFormData((prev) => ({ ...prev, verification_image_url: url }))}
+          onRemove={() => setFormData((prev) => ({ ...prev, verification_image_url: '' }))}
         />
-      </div>
+      </FormSection>
 
-      <FileUpload
-        onUpload={(url) => setFormData({ ...formData, image_url: url })}
-        onRemove={() => setFormData({ ...formData, image_url: '' })}
-        currentImage={formData.image_url}
-        folder="certificates"
-        className="space-y-2"
-      />
-
-      <div className="flex justify-end space-x-3 pt-4 border-t border-navy-600">
-        <Button type="button" variant="outline" onClick={onCancel} className="h-9" disabled={isLoading}>
+      <FormActionsFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
-        <Button type="submit" className="h-9" disabled={isLoading}>
-          {certificate ? 'Update' : 'Create'} Certificate
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? 'Saving…' : certificate ? 'Save changes' : 'Create certificate'}
         </Button>
-      </div>
+      </FormActionsFooter>
     </form>
   )
 }
-

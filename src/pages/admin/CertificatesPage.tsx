@@ -1,158 +1,240 @@
-import { useState } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
-import { Plus } from 'lucide-react'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Plus, LayoutGrid, LayoutList } from 'lucide-react'
 import { CertificateForm } from '@/components/admin/Certificates/CertificateForm'
 import { CertificateList } from '@/components/admin/Certificates/CertificateList'
-import { useCertificates, useCreateCertificate, useUpdateCertificate, useDeleteCertificate } from '@/hooks/useCertificates'
+import {
+  useCertificates,
+  useCreateCertificate,
+  useUpdateCertificate,
+  useDeleteCertificate,
+} from '@/hooks/useCertificates'
 import { useToast } from '@/hooks/use-toast'
 import { Certificate } from '@/lib/types'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { PageHeader, FilterBar, EditorDrawer, PageSkeleton, StatusBadge } from '@/components/admin/shared'
+import { cn } from '@/lib/utils'
+
+type CertTab = 'all' | 'participation' | 'recognition'
 
 export const CertificatesPage = () => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [editingCertificate, setEditingCertificate] = useState<Certificate | null>(null)
-  const [activeTab, setActiveTab] = useState<'participation' | 'recognition'>('participation')
+  const [activeTab, setActiveTab] = useState<CertTab>('all')
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [searchTerm, setSearchTerm] = useState('')
 
-  const { data: certificatesData, isLoading } = useCertificates(1, 100) // Increased limit to ensure we get all for filtering client-side for now
+  const { data: certificatesData, isLoading } = useCertificates(1, 200)
   const createCertificate = useCreateCertificate()
   const updateCertificate = useUpdateCertificate()
   const deleteCertificate = useDeleteCertificate()
   const { toast } = useToast()
 
-  const certificates = certificatesData || []
+  useEffect(() => {
+    if (searchParams.get('new') === '1') {
+      setEditingCertificate(null)
+      setIsDrawerOpen(true)
+      const next = new URLSearchParams(searchParams)
+      next.delete('new')
+      setSearchParams(next, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
-  const filteredCertificates = certificates.filter(cert => {
-    // If certificate has no type, default to 'participation' for backward compatibility
-    const certType = cert.type || 'participation'
-    return certType === activeTab
-  })
+  const certificates = useMemo(
+    () => [...(certificatesData || [])].sort((a, b) => a.order_index - b.order_index),
+    [certificatesData]
+  )
+
+  const counts = useMemo(() => {
+    let participation = 0
+    let recognition = 0
+    for (const cert of certificates) {
+      if ((cert.type || 'participation') === 'recognition') recognition += 1
+      else participation += 1
+    }
+    return { all: certificates.length, participation, recognition }
+  }, [certificates])
+
+  const filteredCertificates = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase()
+    return certificates.filter((cert) => {
+      const certType = cert.type || 'participation'
+      if (activeTab !== 'all' && certType !== activeTab) return false
+      if (!q) return true
+      return (
+        cert.title.toLowerCase().includes(q) ||
+        cert.issuer.toLowerCase().includes(q) ||
+        (cert.credential_id ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [certificates, activeTab, searchTerm])
+
+  const nextOrderIndex =
+    certificates.length > 0 ? Math.max(...certificates.map((c) => c.order_index)) + 1 : 0
+
+  const openCreate = () => {
+    setEditingCertificate(null)
+    setIsDrawerOpen(true)
+  }
+
+  const openEdit = (certificate: Certificate) => {
+    setEditingCertificate(certificate)
+    setIsDrawerOpen(true)
+  }
+
+  const closeDrawer = () => {
+    setIsDrawerOpen(false)
+    setEditingCertificate(null)
+  }
 
   const handleSubmit = async (data: Omit<Certificate, 'id' | 'created_at' | 'updated_at'>) => {
     try {
       if (editingCertificate) {
         await updateCertificate.mutateAsync({ id: editingCertificate.id, ...data })
-        toast({
-          title: 'Success',
-          description: 'Certificate updated successfully'
-        })
+        toast({ title: 'Certificate updated' })
       } else {
         await createCertificate.mutateAsync(data)
-        toast({
-          title: 'Success',
-          description: 'Certificate created successfully'
-        })
+        toast({ title: 'Certificate added' })
       }
-      setIsDialogOpen(false)
-      setEditingCertificate(null)
-    } catch (error) {
+      closeDrawer()
+    } catch {
       toast({
-        title: 'Error',
-        description: 'Failed to save certificate',
-        variant: 'destructive'
+        title: 'Save failed',
+        description: 'Could not save the certificate.',
+        variant: 'destructive',
       })
     }
-  }
-
-  const handleEdit = (certificate: Certificate) => {
-    setEditingCertificate(certificate)
-    setIsDialogOpen(true)
   }
 
   const handleDelete = async (id: string) => {
     try {
       await deleteCertificate.mutateAsync(id)
+      toast({ title: 'Certificate deleted' })
+    } catch {
       toast({
-        title: 'Success',
-        description: 'Certificate deleted successfully'
-      })
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to delete certificate',
-        variant: 'destructive'
+        title: 'Delete failed',
+        description: 'Could not delete the certificate.',
+        variant: 'destructive',
       })
     }
   }
 
-  const handleCancel = () => {
-    setIsDialogOpen(false)
-    setEditingCertificate(null)
+  if (isLoading && certificates.length === 0) {
+    return <PageSkeleton variant="list" rows={5} />
   }
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
-      </div>
-    )
-  }
+  const defaultNewType: 'participation' | 'recognition' =
+    activeTab === 'recognition' ? 'recognition' : 'participation'
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-white">Certificates Management</h1>
-          <p className="text-muted-foreground">Manage your certificates and achievements</p>
-        </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={() => { setEditingCertificate(null) }}>
-              <Plus className="w-4 h-4 mr-2" />
-              Add Certificate
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto bg-navy-800 border-navy-700">
-            <DialogHeader>
-              <DialogTitle className="text-white">
-                {editingCertificate ? 'Edit Certificate' : 'Add New Certificate'}
-              </DialogTitle>
-              <DialogDescription>
-                {editingCertificate ? 'Update certificate details' : 'Add a new certificate or achievement'}
-              </DialogDescription>
-            </DialogHeader>
-            <CertificateForm
-              certificate={editingCertificate}
-              onSubmit={handleSubmit}
-              onCancel={handleCancel}
-              isLoading={createCertificate.isLoading || updateCertificate.isLoading}
-            />
-          </DialogContent>
-        </Dialog>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Certificates"
+        description="Participation and recognition credentials shown in the Certificates section"
+        meta={<StatusBadge tone="neutral" label={`${certificates.length} total`} />}
+        actions={
+          <Button size="sm" onClick={openCreate}>
+            <Plus className="h-3.5 w-3.5" />
+            Add certificate
+          </Button>
+        }
+      />
 
-      <Tabs defaultValue="participation" value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
-        <TabsList className="bg-navy-800 border border-navy-700">
-          <TabsTrigger value="participation" className="data-[state=active]:bg-navy-700 data-[state=active]:text-white">
-            Participation
-          </TabsTrigger>
-          <TabsTrigger value="recognition" className="data-[state=active]:bg-navy-700 data-[state=active]:text-white">
-            Recognition
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="participation" className="mt-6">
-          <CertificateList
-            certificates={filteredCertificates}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
-        </TabsContent>
-        <TabsContent value="recognition" className="mt-6">
-          <CertificateList
-            certificates={filteredCertificates}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
-        </TabsContent>
-      </Tabs>
+      <FilterBar
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Search title, issuer, credential ID…"
+        rightSlot={
+          <div className="flex items-center gap-3">
+            <span className="hidden tabular-nums sm:inline">
+              {filteredCertificates.length} of {counts[activeTab]}
+            </span>
+            <div
+              role="group"
+              aria-label="View layout"
+              className="inline-flex rounded-md border border-border bg-surface-inset p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+                title="Grid view"
+                className={cn(
+                  'rounded-[4px] p-1.5 transition-colors',
+                  viewMode === 'grid'
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-label="List view"
+                title="List view"
+                className={cn(
+                  'rounded-[4px] p-1.5 transition-colors',
+                  viewMode === 'list'
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <LayoutList className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as CertTab)}>
+          <TabsList>
+            <TabsTrigger value="all">
+              All <span className="tabular-nums text-muted-foreground">({counts.all})</span>
+            </TabsTrigger>
+            <TabsTrigger value="participation">
+              Participation{' '}
+              <span className="tabular-nums text-muted-foreground">({counts.participation})</span>
+            </TabsTrigger>
+            <TabsTrigger value="recognition">
+              Recognition{' '}
+              <span className="tabular-nums text-muted-foreground">({counts.recognition})</span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </FilterBar>
+
+      <CertificateList
+        certificates={filteredCertificates}
+        viewMode={viewMode}
+        showTypeBadge={activeTab === 'all'}
+        hasSearch={searchTerm.trim() !== ''}
+        onAdd={openCreate}
+        onClearSearch={() => setSearchTerm('')}
+        onEdit={openEdit}
+        onDelete={handleDelete}
+      />
+
+      <EditorDrawer
+        open={isDrawerOpen}
+        onOpenChange={(open) => (open ? setIsDrawerOpen(true) : closeDrawer())}
+        title={editingCertificate ? `Edit “${editingCertificate.title}”` : 'Add Certificate'}
+        description={
+          editingCertificate
+            ? 'Update certificate details, imagery, or verification info.'
+            : 'Add a participation or recognition certificate.'
+        }
+      >
+        <CertificateForm
+          certificate={editingCertificate}
+          defaultType={defaultNewType}
+          nextOrderIndex={nextOrderIndex}
+          onSubmit={handleSubmit}
+          onCancel={closeDrawer}
+          isLoading={createCertificate.isLoading || updateCertificate.isLoading}
+        />
+      </EditorDrawer>
     </div>
   )
 }
-

@@ -51,7 +51,9 @@ export const useHeroSettingsStore = create<HeroSettingsState>((set, get) => ({
                 return;
             }
 
-            const badges = data.filter(s => s.type === 'badge');
+            const badges = data
+                .filter(s => s.type === 'badge')
+                .sort((a, b) => a.order_index - b.order_index);
             const resume = data.find(s => s.type === 'resume') || null;
             const profileImage = data.find(s => s.type === 'profile_image') || null;
             const hoverLogo = data.find(s => s.type === 'hover_logo') || null;
@@ -90,7 +92,7 @@ export const useHeroSettingsStore = create<HeroSettingsState>((set, get) => ({
                 const newSettings = state.settings.map(s => s.id === updated.id ? updated : s);
                 return {
                     settings: newSettings,
-                    badges: newSettings.filter(s => s.type === 'badge'),
+                    badges: newSettings.filter(s => s.type === 'badge').sort((a, b) => a.order_index - b.order_index),
                     resume: newSettings.find(s => s.type === 'resume') || null,
                     profileImage: newSettings.find(s => s.type === 'profile_image') || null,
                     hoverLogo: newSettings.find(s => s.type === 'hover_logo') || null,
@@ -129,7 +131,7 @@ export const useHeroSettingsStore = create<HeroSettingsState>((set, get) => ({
                 const newSettings = state.settings.map(s => s.id === updated.id ? updated : s);
                 return {
                     settings: newSettings,
-                    badges: newSettings.filter(s => s.type === 'badge'),
+                    badges: newSettings.filter(s => s.type === 'badge').sort((a, b) => a.order_index - b.order_index),
                     resume: newSettings.find(s => s.type === 'resume') || null,
                     profileImage: newSettings.find(s => s.type === 'profile_image') || null,
                     hoverLogo: newSettings.find(s => s.type === 'hover_logo') || null,

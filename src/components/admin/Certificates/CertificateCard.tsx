@@ -1,120 +1,120 @@
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { 
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Edit, Trash2, ExternalLink, Award, Calendar } from 'lucide-react'
-import { OptimizedImage } from '@/components/ui/OptimizedImage'
+import { Edit, Trash2, ExternalLink, Award, ShieldCheck } from 'lucide-react'
 import { Certificate } from '@/lib/types'
+import { ConfirmDeleteDialog, MediaThumbnail, StatusBadge } from '@/components/admin/shared'
+import { formatMonthYear } from '@/lib/utils'
 
 interface CertificateCardProps {
   certificate: Certificate
+  showTypeBadge: boolean
   onEdit: (certificate: Certificate) => void
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void> | void
 }
 
-export const CertificateCard = ({ certificate, onEdit, onDelete }: CertificateCardProps) => {
+export const CertificateCard = ({
+  certificate,
+  showTypeBadge,
+  onEdit,
+  onDelete,
+}: CertificateCardProps) => {
+  const certType = certificate.type || 'participation'
+  const hasVerification = Boolean(certificate.credential_url || certificate.verification_image_url)
+
   return (
-    <Card className="bg-navy-800 border-navy-700 hover:border-primary/30 transition-all duration-200">
-      <CardContent className="p-6">
-        <div className="flex items-start space-x-4">
-          {certificate.image_url && (
-            <div className="flex-shrink-0">
-              <OptimizedImage
-                src={certificate.image_url}
-                alt={certificate.title}
-                className="w-20 h-20 object-cover rounded-lg border border-navy-600"
-                fallbackIcon={<Award className="w-8 h-8 text-muted-foreground" />}
-              />
-            </div>
+    <div className="flex flex-col gap-3.5 px-4 py-3.5 transition-colors hover:bg-surface-hover sm:flex-row sm:items-stretch sm:gap-4">
+      <MediaThumbnail
+        src={certificate.image_url}
+        alt={certificate.title}
+        className="aspect-[16/10] w-full sm:aspect-auto sm:w-32 sm:min-h-[84px] sm:self-stretch md:w-40"
+        fallbackIcon={<Award className="h-5 w-5" />}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col justify-center space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onEdit(certificate)}
+            className="truncate text-left text-sm font-semibold text-foreground transition-colors hover:text-primary"
+          >
+            {certificate.title}
+          </button>
+          {showTypeBadge && (
+            <StatusBadge
+              tone={certType === 'recognition' ? 'featured' : 'neutral'}
+              label={certType}
+            />
           )}
-          
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between mb-3">
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-white hover:text-primary transition-colors mb-2">
-                  {certificate.title}
-                </h3>
-                <div className="flex items-center space-x-4 text-sm text-muted-foreground mb-3">
-                  <span className="font-medium text-primary">{certificate.issuer}</span>
-                  <span>•</span>
-                  <div className="flex items-center">
-                    <Calendar className="w-4 h-4 mr-1" />
-                    {new Date(certificate.issue_date).toLocaleDateString()}
-                  </div>
-                  <span>•</span>
-                  <span>Order: {certificate.order_index}</span>
-                </div>
-              </div>
-              
-              <div className="flex space-x-2 ml-4">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onEdit(certificate)}
-                  className="hover:bg-primary/10 hover:border-primary/30"
-                >
-                  <Edit className="w-4 h-4" />
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button size="sm" variant="outline" className="text-red-500 hover:text-red-700 hover:bg-red-500/10 hover:border-red-500/30">
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent className="bg-navy-800 border-navy-700">
-                    <AlertDialogHeader>
-                      <AlertDialogTitle className="text-white">Delete Certificate</AlertDialogTitle>
-                      <AlertDialogDescription className="text-muted-foreground">
-                        Are you sure you want to delete "{certificate.title}"? This action cannot be undone.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={() => onDelete(certificate.id)}
-                        className="bg-red-600 hover:bg-red-700"
-                      >
-                        Delete
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </div>
-            
-            {certificate.description && (
-              <p className="text-gray-300 text-sm mb-4 line-clamp-2 leading-relaxed">
-                {certificate.description}
-              </p>
-            )}
-
-            {certificate.credential_id && (
-              <div className="text-sm text-muted-foreground mb-4">
-                <span className="font-medium">Credential ID:</span> {certificate.credential_id}
-              </div>
-            )}
-
-            {certificate.credential_url && (
-              <Button size="sm" variant="outline" asChild className="hover:bg-primary/10 hover:border-primary/30">
-                <a href={certificate.credential_url} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="w-3 h-3 mr-1" />
-                  Verify Certificate
-                </a>
-              </Button>
-            )}
-          </div>
+          {hasVerification && (
+            <span className="inline-flex items-center gap-1 rounded-md border border-status-success/30 bg-status-success/10 px-1.5 py-0.5 text-[10px] font-medium text-status-success">
+              <ShieldCheck className="h-3 w-3" />
+              {certificate.verification_image_url ? 'Proof attached' : 'Verified URL'}
+            </span>
+          )}
         </div>
-      </CardContent>
-    </Card>
+
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground/85">{certificate.issuer}</span>
+          <span>·</span>
+          <span className="tabular-nums">{formatMonthYear(certificate.issue_date)}</span>
+          {certificate.credential_id && (
+            <>
+              <span>·</span>
+              <span className="font-mono text-[11px]">ID: {certificate.credential_id}</span>
+            </>
+          )}
+        </div>
+
+        {certificate.description && (
+          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+            {certificate.description}
+          </p>
+        )}
+      </div>
+
+      <div className="flex shrink-0 items-center justify-between gap-1 sm:flex-col sm:items-end sm:justify-between">
+        <div className="flex items-center gap-1">
+          {certificate.credential_url && (
+            <Button variant="ghost" size="icon" asChild title="Open verification link">
+              <a
+                href={certificate.credential_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Verify certificate"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onEdit(certificate)}
+            aria-label={`Edit ${certificate.title}`}
+          >
+            <Edit className="h-3.5 w-3.5" />
+          </Button>
+          <ConfirmDeleteDialog
+            title="Delete certificate"
+            itemName={certificate.title}
+            onConfirm={() => onDelete(certificate.id)}
+            trigger={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Delete ${certificate.title}`}
+                className="hover:bg-status-danger/10 hover:text-status-danger"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            }
+          />
+        </div>
+        <span className="font-mono text-[11px] tabular-nums text-muted-foreground/80">
+          order #{certificate.order_index}
+        </span>
+      </div>
+    </div>
   )
 }
-

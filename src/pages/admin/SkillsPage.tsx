@@ -1,157 +1,230 @@
-import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useState, useMemo } from 'react'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Plus } from 'lucide-react'
+import { SkillCategoryList } from '@/components/admin/Skills/SkillCategoryList'
+import { SkillCategoryForm } from '@/components/admin/Skills/SkillCategoryForm'
+import { useSkillCategories } from '@/hooks/useSkillCategories'
+import { useProjects } from '@/hooks/useProjects'
+import { SkillCategory } from '@/lib/types/skill.types'
+import { useToast } from '@/hooks/use-toast'
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import { Plus, Sparkles } from 'lucide-react';
-import { SkillCategoryList } from '@/components/admin/Skills/SkillCategoryList';
-import { SkillCategoryForm } from '@/components/admin/Skills/SkillCategoryForm';
-import { useSkillCategories } from '@/hooks/useSkillCategories';
-import { SkillCategory } from '@/lib/types/skill.types';
-import { useToast } from '@/hooks/use-toast';
+  PageHeader,
+  FilterBar,
+  EditorDrawer,
+  PageSkeleton,
+  StatusBadge,
+} from '@/components/admin/shared'
 
 export function SkillsPage() {
-    const {
-        categories,
-        loading,
-        createCategory,
-        updateCategory,
-        deleteCategory,
-        toggleActive,
-        reorderCategories,
-    } = useSkillCategories();
+  const {
+    categories,
+    loading,
+    createCategory,
+    updateCategory,
+    deleteCategory,
+    toggleActive,
+    reorderCategories,
+  } = useSkillCategories()
 
-    const [dialogOpen, setDialogOpen] = useState(false);
-    const [editing, setEditing] = useState<SkillCategory | null>(null);
-    const [formLoading, setFormLoading] = useState(false);
-    const { toast } = useToast();
+  const { data: projectsData } = useProjects(1, 200)
+  const projectTitles = useMemo(
+    () => (projectsData?.data ?? []).map((p) => p.title),
+    [projectsData?.data]
+  )
+  const knownProjectTitles = useMemo(() => new Set(projectTitles), [projectTitles])
 
-    const handleAdd = () => {
-        setEditing(null);
-        setDialogOpen(true);
-    };
+  const [searchTerm, setSearchTerm] = useState('')
+  const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'visible' | 'hidden'>('all')
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [editing, setEditing] = useState<SkillCategory | null>(null)
+  const [formLoading, setFormLoading] = useState(false)
+  const { toast } = useToast()
 
-    const handleEdit = (cat: SkillCategory) => {
-        setEditing(cat);
-        setDialogOpen(true);
-    };
+  const filteredCategories = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase()
+    return categories.filter((cat) => {
+      if (visibilityFilter === 'visible' && !cat.is_active) return false
+      if (visibilityFilter === 'hidden' && cat.is_active) return false
+      if (!q) return true
+      return (
+        cat.title.toLowerCase().includes(q) ||
+        (cat.description ?? '').toLowerCase().includes(q) ||
+        (cat.skills ?? []).some((s) => s.toLowerCase().includes(q)) ||
+        (cat.examples ?? []).some((e) => e.toLowerCase().includes(q))
+      )
+    })
+  }, [categories, searchTerm, visibilityFilter])
 
-    const handleFormSubmit = async (data: { title: string; icon_slug: string; color_slug: string; skills: string[]; description: string; examples: string[] }) => {
-        setFormLoading(true);
-        try {
-            if (editing) {
-                await updateCategory({ id: editing.id, ...data });
-                toast({ title: 'Success', description: 'Category updated' });
-            } else {
-                await createCategory({
-                    ...data,
-                    order_index: categories.length,
-                });
-                toast({ title: 'Success', description: 'Category added' });
-            }
-            setDialogOpen(false);
-            setEditing(null);
-        } catch {
-            toast({
-                title: 'Error',
-                description: editing ? 'Failed to update category' : 'Failed to add category',
-                variant: 'destructive',
-            });
-        } finally {
-            setFormLoading(false);
+  const hasActiveFilters = searchTerm.trim() !== '' || visibilityFilter !== 'all'
+
+  const openAdd = () => {
+    setEditing(null)
+    setDrawerOpen(true)
+  }
+
+  const openEdit = (cat: SkillCategory) => {
+    setEditing(cat)
+    setDrawerOpen(true)
+  }
+
+  const closeDrawer = () => {
+    setDrawerOpen(false)
+    setEditing(null)
+  }
+
+  const handleFormSubmit = async (data: {
+    title: string
+    icon_slug: string
+    color_slug: string
+    skills: string[]
+    description: string
+    examples: string[]
+  }) => {
+    setFormLoading(true)
+    try {
+      if (editing) {
+        await updateCategory({ id: editing.id, ...data })
+        toast({ title: 'Skill category updated' })
+      } else {
+        await createCategory({
+          ...data,
+          order_index: categories.length,
+        })
+        toast({ title: 'Skill category added' })
+      }
+      closeDrawer()
+    } catch {
+      toast({
+        title: 'Save failed',
+        description: `Could not ${editing ? 'update' : 'add'} skill category.`,
+        variant: 'destructive',
+      })
+    } finally {
+      setFormLoading(false)
+    }
+  }
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteCategory(id)
+      toast({ title: 'Skill category deleted' })
+    } catch {
+      toast({ title: 'Delete failed', description: 'Could not remove category.', variant: 'destructive' })
+    }
+  }
+
+  const handleToggle = async (id: string, isActive: boolean) => {
+    try {
+      await toggleActive(id, isActive)
+      toast({ title: isActive ? 'Category visible' : 'Category hidden' })
+    } catch {
+      toast({ title: 'Update failed', description: 'Could not update visibility.', variant: 'destructive' })
+    }
+  }
+
+  const handleReorder = async (items: { id: string; order_index: number }[]) => {
+    try {
+      await reorderCategories(items)
+      toast({ title: 'Category order saved' })
+    } catch {
+      toast({ title: 'Reorder failed', description: 'Could not save new order.', variant: 'destructive' })
+    }
+  }
+
+  if (loading && categories.length === 0) {
+    return <PageSkeleton variant="list" rows={4} />
+  }
+
+  const visibleCount = categories.filter((c) => c.is_active).length
+  const hiddenCount = categories.length - visibleCount
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Skills"
+        description="Capability categories, plain-language summaries, and linked project examples"
+        meta={
+          categories.length > 0 ? (
+            <StatusBadge
+              tone="neutral"
+              label={`${visibleCount} visible · ${categories.length} total`}
+            />
+          ) : undefined
         }
-    };
-
-    const handleDelete = async (id: string) => {
-        try {
-            await deleteCategory(id);
-            toast({ title: 'Success', description: 'Category removed' });
-        } catch {
-            toast({ title: 'Error', description: 'Failed to remove category', variant: 'destructive' });
+        actions={
+          <Button size="sm" onClick={openAdd}>
+            <Plus className="h-3.5 w-3.5" />
+            Add category
+          </Button>
         }
-    };
+      />
 
-    const handleToggle = async (id: string, isActive: boolean) => {
-        try {
-            await toggleActive(id, isActive);
-            toast({ title: 'Success', description: isActive ? 'Category shown' : 'Category hidden' });
-        } catch {
-            toast({ title: 'Error', description: 'Failed to update', variant: 'destructive' });
+      {categories.length > 0 && (
+        <FilterBar
+          searchValue={searchTerm}
+          onSearchChange={setSearchTerm}
+          searchPlaceholder="Search category, skill, or project…"
+          rightSlot={
+            <span className="tabular-nums">
+              {filteredCategories.length} of {categories.length} categories
+            </span>
+          }
+        >
+          <Tabs
+            value={visibilityFilter}
+            onValueChange={(v) => setVisibilityFilter(v as 'all' | 'visible' | 'hidden')}
+          >
+            <TabsList>
+              <TabsTrigger value="all">
+                All <span className="tabular-nums text-muted-foreground">({categories.length})</span>
+              </TabsTrigger>
+              <TabsTrigger value="visible">
+                Visible <span className="tabular-nums text-muted-foreground">({visibleCount})</span>
+              </TabsTrigger>
+              <TabsTrigger value="hidden">
+                Hidden <span className="tabular-nums text-muted-foreground">({hiddenCount})</span>
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </FilterBar>
+      )}
+
+      <SkillCategoryList
+        categories={filteredCategories}
+        knownProjectTitles={knownProjectTitles}
+        hasActiveFilters={hasActiveFilters}
+        canReorder={!hasActiveFilters}
+        onAdd={openAdd}
+        onClearFilters={() => {
+          setSearchTerm('')
+          setVisibilityFilter('all')
+        }}
+        onEdit={openEdit}
+        onDelete={handleDelete}
+        onToggleActive={handleToggle}
+        onReorder={handleReorder}
+      />
+
+      <EditorDrawer
+        open={drawerOpen}
+        onOpenChange={(open) => (open ? setDrawerOpen(true) : closeDrawer())}
+        title={editing ? `Edit “${editing.title}”` : 'Add Skill Category'}
+        description={
+          editing
+            ? 'Update category presentation, skills, and project links.'
+            : 'Create a new capability group for the Skills section.'
         }
-    };
-
-    const handleReorder = async (items: { id: string; order_index: number }[]) => {
-        try {
-            await reorderCategories(items);
-            toast({ title: 'Success', description: 'Order updated' });
-        } catch {
-            toast({ title: 'Error', description: 'Failed to update order', variant: 'destructive' });
-        }
-    };
-
-    return (
-        <div className="space-y-6">
-            <div className="flex justify-between items-center bg-navy-800 p-6 rounded-lg border border-navy-700">
-                <div>
-                    <h1 className="text-3xl font-bold text-white">Skills Section</h1>
-                    <p className="text-muted-foreground">Manage skill categories and skills shown on the portfolio</p>
-                </div>
-            </div>
-
-            <Card className="bg-navy-800 border-navy-700">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-cyan-500/10">
-                            <Sparkles className="w-5 h-5 text-cyan-400" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-white">Skill Categories</CardTitle>
-                            <CardDescription>Categories and skills displayed in the Skills section</CardDescription>
-                        </div>
-                    </div>
-                    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button onClick={handleAdd} size="sm">
-                                <Plus className="w-4 h-4 mr-2" />
-                                Add Category
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-md bg-navy-800 border-navy-700 text-white max-h-[90vh] overflow-y-auto">
-                            <DialogHeader>
-                                <DialogTitle className="text-white">
-                                    {editing ? 'Edit Category' : 'Add Category'}
-                                </DialogTitle>
-                                <DialogDescription className="text-gray-400">
-                                    {editing ? 'Update title, icon, color and skills' : 'Add a new skill category'}
-                                </DialogDescription>
-                            </DialogHeader>
-                            <SkillCategoryForm
-                                category={editing}
-                                onSubmit={handleFormSubmit}
-                                onCancel={() => { setDialogOpen(false); setEditing(null); }}
-                                isLoading={formLoading}
-                                nextOrderIndex={categories.length}
-                            />
-                        </DialogContent>
-                    </Dialog>
-                </CardHeader>
-                <CardContent>
-                    <SkillCategoryList
-                        categories={categories}
-                        loading={loading}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onToggleActive={handleToggle}
-                        onReorder={handleReorder}
-                    />
-                </CardContent>
-            </Card>
-        </div>
-    );
+        size="md"
+      >
+        <SkillCategoryForm
+          category={editing}
+          projectTitles={projectTitles}
+          onSubmit={handleFormSubmit}
+          onCancel={closeDrawer}
+          isLoading={formLoading}
+        />
+      </EditorDrawer>
+    </div>
+  )
 }

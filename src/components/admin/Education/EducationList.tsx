@@ -1,45 +1,189 @@
 import { Education } from '@/lib/types'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Edit, Trash2, GraduationCap } from 'lucide-react'
-import { SiteImage } from '@/components/ui/SiteImage'
+import { Edit, Trash2, GraduationCap, MapPin } from 'lucide-react'
+import { ConfirmDeleteDialog, MediaThumbnail, StatusBadge } from '@/components/admin/shared'
 
 interface EducationListProps {
   education: Education[]
   onEdit: (education: Education) => void
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void> | void
 }
 
 export const EducationList = ({ education, onEdit, onDelete }: EducationListProps) => (
   <div className="space-y-4">
-    {education.map((edu) => (
-      <Card key={edu.id} className="bg-navy-800 border-navy-700 p-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-1 gap-4">
-            {edu.image_url ? (
-              <SiteImage src={edu.image_url} alt="" className="h-16 w-24 shrink-0 rounded-md object-cover" />
-            ) : (
-              <div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-md bg-navy-700">
-                <GraduationCap className="h-6 w-6 text-muted-foreground" />
+    {education.map((edu) => {
+      const recognitions = edu.achievements.filter((a) => a.group === 'Recognition')
+      const leadership = edu.achievements.filter((a) => a.group === 'Leadership & activities')
+
+      return (
+        <article
+          key={edu.id}
+          className="grid overflow-hidden rounded-lg border border-border bg-card shadow-surface transition-colors hover:border-primary/35 md:grid-cols-[240px_1fr]"
+        >
+          {/* Left Campus Photo Panel */}
+          <div className="relative border-b border-border bg-surface-inset md:border-b-0 md:border-r">
+            <MediaThumbnail
+              src={edu.image_url}
+              alt={edu.school}
+              className="aspect-[16/10] w-full rounded-none border-0 md:aspect-auto md:h-full md:min-h-[210px]"
+              fallbackIcon={
+                <div className="flex flex-col items-center gap-1.5 px-4 text-center">
+                  <GraduationCap className="h-5 w-5" />
+                  <span className="text-[11px] text-muted-foreground">No photo uploaded</span>
+                </div>
+              }
+            />
+            <span className="absolute left-3 top-3 rounded-md border border-border bg-background/85 px-2 py-0.5 font-mono text-[11px] font-medium text-foreground backdrop-blur-sm">
+              #{edu.order_index}
+            </span>
+          </div>
+
+          {/* Right Editorial Details */}
+          <div className="flex min-w-0 flex-col justify-between p-5">
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onEdit(edu)}
+                      className="text-left text-base font-semibold tracking-tight text-foreground transition-colors hover:text-primary"
+                    >
+                      {edu.degree}
+                    </button>
+                    <StatusBadge tone="neutral" label={edu.level} />
+                    {edu.honors && <StatusBadge tone="featured" label={edu.honors} />}
+                    {!edu.image_url && <StatusBadge tone="warning" label="Photo missing" />}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground/90">{edu.school}</span>
+                    <span>·</span>
+                    <span className="font-mono text-[11px] tabular-nums">{edu.period}</span>
+                    {edu.status && (
+                      <>
+                        <span>·</span>
+                        <span>{edu.status}</span>
+                      </>
+                    )}
+                    {edu.gpa && (
+                      <>
+                        <span>·</span>
+                        <span className="font-mono text-[11px]">GPA {edu.gpa}</span>
+                      </>
+                    )}
+                    {edu.location && (
+                      <>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3 w-3" />
+                          {edu.location}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onEdit(edu)}
+                    aria-label={`Edit ${edu.degree}`}
+                  >
+                    <Edit className="h-3.5 w-3.5" />
+                  </Button>
+                  <ConfirmDeleteDialog
+                    title="Delete education entry"
+                    itemName={edu.degree}
+                    onConfirm={() => onDelete(edu.id)}
+                    trigger={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Delete ${edu.degree}`}
+                        className="hover:bg-status-danger/10 hover:text-status-danger"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    }
+                  />
+                </div>
               </div>
-            )}
-            <div className="min-w-0">
-              <h3 className="text-lg font-semibold text-white">{edu.degree}</h3>
-              <p className="text-primary font-medium">{edu.school}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>{edu.period}</span>
-                <Badge variant="secondary" className="text-xs">{edu.level}</Badge>
-                {!edu.image_url && <span className="text-amber-400">No image yet</span>}
-              </div>
+
+              {edu.description && (
+                <p className="text-xs leading-relaxed text-muted-foreground">{edu.description}</p>
+              )}
+
+              {/* Inline Coursework */}
+              {edu.coursework.length > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Key Coursework ({edu.coursework.length})
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {edu.coursework.map((course) => (
+                      <span
+                        key={course}
+                        className="rounded border border-border bg-surface-inset px-2 py-0.5 text-[11px] text-muted-foreground"
+                      >
+                        {course}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Inline Grouped Recognitions & Leadership */}
+              {edu.achievements.length > 0 && (
+                <div className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
+                  {recognitions.length > 0 && (
+                    <div className="space-y-1">
+                      <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Recognition ({recognitions.length})
+                      </h4>
+                      <ul className="space-y-1 text-xs">
+                        {recognitions.map((item, idx) => (
+                          <li key={idx} className="flex items-baseline justify-between gap-2">
+                            <span className="truncate text-foreground/90">{item.title}</span>
+                            {item.detail && (
+                              <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                                {item.detail}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {leadership.length > 0 && (
+                    <div className="space-y-1">
+                      <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Leadership &amp; Activities ({leadership.length})
+                      </h4>
+                      <ul className="space-y-1 text-xs">
+                        {leadership.map((item, idx) => (
+                          <li key={idx} className="flex items-baseline justify-between gap-2">
+                            <span className="truncate text-foreground/90">{item.title}</span>
+                            {item.detail && (
+                              <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                                {item.detail}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => onEdit(edu)} className="h-8" aria-label="Edit"><Edit className="w-4 h-4" /></Button>
-            <Button variant="outline" size="sm" onClick={() => onDelete(edu.id)} className="h-8 text-red-400 hover:text-red-300" aria-label="Delete"><Trash2 className="w-4 h-4" /></Button>
-          </div>
-        </div>
-      </Card>
-    ))}
+        </article>
+      )
+    })}
   </div>
 )

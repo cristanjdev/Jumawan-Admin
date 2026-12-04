@@ -38,7 +38,8 @@ export const useCreateWorkExperience = () => {
   const store = useExperienceStore();
   return {
     mutateAsync: (data: CreateWorkExperienceInput) => store.createExperience(data),
-    isLoading: store.loading
+    isLoading: store.loading,
+    isPending: store.loading,
   };
 };
 
@@ -46,7 +47,8 @@ export const useUpdateWorkExperience = () => {
   const store = useExperienceStore();
   return {
     mutateAsync: (data: UpdateWorkExperienceInput) => store.updateExperience(data),
-    isLoading: store.loading
+    isLoading: store.loading,
+    isPending: store.loading,
   };
 };
 
@@ -54,7 +56,8 @@ export const useDeleteWorkExperience = () => {
   const store = useExperienceStore();
   return {
     mutateAsync: (id: string) => store.deleteExperience(id),
-    isLoading: store.loading
+    isLoading: store.loading,
+    isPending: store.loading,
   };
 };
 

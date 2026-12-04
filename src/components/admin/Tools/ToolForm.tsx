@@ -1,18 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { FileUpload } from '@/components/ui/FileUpload';
-import { Tool, ToolFormData } from '@/lib/types/tools.types';
+import React, { useState, useEffect } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
+import { FileUpload } from '@/components/ui/FileUpload'
+import { Tool, ToolFormData } from '@/lib/types/tools.types'
 
 interface ToolFormProps {
-  tool?: Tool;
-  onSubmit: (data: ToolFormData) => Promise<void>;
-  onCancel: () => void;
-  isLoading?: boolean;
+  tool?: Tool
+  onSubmit: (data: ToolFormData) => Promise<void>
+  onCancel: () => void
+  isLoading?: boolean
 }
 
 const initialFormData: ToolFormData = {
@@ -21,11 +27,11 @@ const initialFormData: ToolFormData = {
   category: 'tools',
   description: '',
   is_active: true,
-};
+}
 
 export function ToolForm({ tool, onSubmit, onCancel, isLoading = false }: ToolFormProps) {
-  const [formData, setFormData] = useState<ToolFormData>(initialFormData);
-  const [errors, setErrors] = useState<Partial<ToolFormData>>({});
+  const [formData, setFormData] = useState<ToolFormData>(initialFormData)
+  const [errors, setErrors] = useState<Partial<Record<keyof ToolFormData, string>>>({})
 
   useEffect(() => {
     if (tool) {
@@ -35,93 +41,59 @@ export function ToolForm({ tool, onSubmit, onCancel, isLoading = false }: ToolFo
         category: tool.category,
         description: tool.description || '',
         is_active: tool.is_active,
-      });
+      })
     } else {
-      setFormData(initialFormData);
+      setFormData(initialFormData)
     }
-  }, [tool]);
+    setErrors({})
+  }, [tool])
 
-  const validateForm = (): boolean => {
-    const newErrors: Partial<ToolFormData> = {};
-
-    if (!formData.name.trim()) {
-      newErrors.name = 'Name is required';
-    }
-
-    if (!formData.icon_url.trim()) {
-      newErrors.icon_url = 'Icon URL is required';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+  const handleChange = <K extends keyof ToolFormData>(field: K, value: ToolFormData[K]) => {
+    setFormData((prev) => ({ ...prev, [field]: value }))
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }))
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault()
+    const nextErrors: Partial<Record<keyof ToolFormData, string>> = {}
+    if (!formData.name.trim()) nextErrors.name = 'Tool name is required.'
+    if (!formData.icon_url.trim()) nextErrors.icon_url = 'Upload an icon or provide an icon URL.'
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
 
-    if (!validateForm()) {
-      return;
-    }
-
-    try {
-      await onSubmit(formData);
-    } catch (error) {
-      console.error('Error submitting form:', error);
-    }
-  };
-
-  const handleInputChange = (field: keyof ToolFormData, value: string | number | boolean) => {
-    setFormData(prev => ({ ...prev, [field]: value } as ToolFormData));
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  const handleImageUpload = (url: string) => {
-    handleInputChange('icon_url', url);
-  };
+    await onSubmit({
+      ...formData,
+      name: formData.name.trim(),
+      icon_url: formData.icon_url.trim(),
+      description: formData.description?.trim() || '',
+    })
+  }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 mt-4">
-      {/* Basic Information */}
-      {/* Form Fields Stack */}
-      <div className="flex flex-col gap-5">
-
-        {/* Name Input */}
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid gap-3.5 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="name" className="text-sm font-medium text-gray-200">Tool Name</Label>
+          <Label htmlFor="tool-name" className="text-xs font-medium text-foreground">
+            Tool Name *
+          </Label>
           <Input
-            id="name"
+            id="tool-name"
             value={formData.name}
-            onChange={(e) => handleInputChange('name', e.target.value)}
-            placeholder="e.g. Visual Studio Code"
-            className={`bg-navy-900/50 border-navy-600 text-white placeholder:text-gray-500 focus:border-cyan-500/50 transition-colors ${errors.name ? 'border-red-500/50' : ''}`}
+            onChange={(e) => handleChange('name', e.target.value)}
+            placeholder="e.g. TypeScript"
           />
-          {errors.name && <p className="text-xs text-red-400 font-medium">{errors.name}</p>}
+          {errors.name && <p className="text-xs text-status-danger">{errors.name}</p>}
         </div>
 
-        {/* Description Input */}
         <div className="space-y-1.5">
-          <Label htmlFor="description" className="text-sm font-medium text-gray-200">Description <span className="text-gray-500 font-normal ml-1">(Optional)</span></Label>
-          <Textarea
-            id="description"
-            value={formData.description}
-            onChange={(e) => handleInputChange('description', e.target.value)}
-            placeholder="Briefly describe this tool..."
-            rows={3}
-            className="bg-navy-900/50 border-navy-600 text-white placeholder:text-gray-500 focus:border-cyan-500/50 transition-colors resize-none"
-          />
-        </div>
-
-        {/* Category Input */}
-        <div className="space-y-1.5">
-          <Label htmlFor="category" className="text-sm font-medium text-gray-200">Category</Label>
-          <Select value={formData.category} onValueChange={(value) => handleInputChange('category', value)}>
-            <SelectTrigger className="bg-navy-900/50 border-navy-600 text-white focus:border-cyan-500/50">
+          <Label htmlFor="tool-category" className="text-xs font-medium text-foreground">
+            Category
+          </Label>
+          <Select value={formData.category} onValueChange={(value) => handleChange('category', value)}>
+            <SelectTrigger id="tool-category">
               <SelectValue placeholder="Select category" />
             </SelectTrigger>
-            <SelectContent className="bg-navy-900 border-navy-600">
+            <SelectContent>
               <SelectItem value="languages">Languages</SelectItem>
               <SelectItem value="frameworks">Frameworks</SelectItem>
               <SelectItem value="tools">Tools</SelectItem>
@@ -132,46 +104,59 @@ export function ToolForm({ tool, onSubmit, onCancel, isLoading = false }: ToolFo
             </SelectContent>
           </Select>
         </div>
-
-        {/* Icon Upload */}
-        <div className="space-y-1.5">
-          <Label className="text-sm font-medium text-gray-200">Icon</Label>
-          <FileUpload
-            onUpload={handleImageUpload}
-            folder="tools"
-            currentImage={formData.icon_url}
-            className={`bg-navy-900/50 border border-dashed border-navy-600 rounded-lg p-4 hover:bg-navy-900/80 transition-colors ${errors.icon_url ? 'border-red-500/50' : ''}`}
-          />
-          {errors.icon_url && <p className="text-xs text-red-400 font-medium mt-1">{errors.icon_url}</p>}
-        </div>
-
-        {/* Status Toggle */}
-        <div className="flex items-center justify-between bg-navy-900/30 p-3 rounded-lg border border-navy-700/50">
-          <Label htmlFor="is_active" className="text-sm font-medium text-gray-200 cursor-pointer">Active Status</Label>
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-medium ${formData.is_active ? 'text-cyan-400' : 'text-gray-500'}`}>
-              {formData.is_active ? 'Visible' : 'Hidden'}
-            </span>
-            <Switch
-              id="is_active"
-              checked={formData.is_active}
-              onCheckedChange={(checked) => handleInputChange('is_active', checked)}
-              className="data-[state=checked]:bg-cyan-500"
-            />
-          </div>
-        </div>
-
       </div>
 
-      {/* Actions */}
-      <div className="flex justify-end gap-3 pt-4 border-t border-navy-700">
-        <Button type="button" variant="outline" onClick={onCancel} className="bg-transparent border-navy-600 text-white hover:bg-navy-700">
+      <div className="space-y-1.5">
+        <FileUpload
+          label="Icon *"
+          folder="tools"
+          previewMode="contain"
+          allowUrlInput
+          currentImage={formData.icon_url}
+          onUpload={(url) => handleChange('icon_url', url)}
+          onRemove={() => handleChange('icon_url', '')}
+          hint="Upload a PNG/SVG or switch to URL to paste a Devicon link."
+        />
+        {errors.icon_url && <p className="text-xs text-status-danger">{errors.icon_url}</p>}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="tool-desc" className="text-xs font-medium text-foreground">
+          Description <span className="font-normal text-muted-foreground">(optional)</span>
+        </Label>
+        <Textarea
+          id="tool-desc"
+          value={formData.description}
+          onChange={(e) => handleChange('description', e.target.value)}
+          placeholder="Short note about how you use this tool"
+          rows={2}
+        />
+      </div>
+
+      <div className="flex items-center justify-between rounded-md border border-border bg-surface-inset px-3.5 py-2.5">
+        <div>
+          <Label htmlFor="tool-active" className="cursor-pointer text-xs font-medium text-foreground">
+            Show in portfolio stack
+          </Label>
+          <p className="text-[11px] text-muted-foreground">
+            Hidden tools stay saved here without appearing on the public site.
+          </p>
+        </div>
+        <Switch
+          id="tool-active"
+          checked={formData.is_active}
+          onCheckedChange={(checked) => handleChange('is_active', checked)}
+        />
+      </div>
+
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
         <Button type="submit" disabled={isLoading}>
-          {isLoading ? 'Saving...' : tool ? 'Update Tool' : 'Create Tool'}
+          {isLoading ? 'Saving…' : tool ? 'Save changes' : 'Add tool'}
         </Button>
       </div>
     </form>
-  );
+  )
 }

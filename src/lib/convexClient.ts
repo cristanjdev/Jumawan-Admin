@@ -5,6 +5,7 @@ import {
   type FunctionReference,
   type FunctionReturnType,
 } from 'convex/server';
+import { usePublishStatusStore } from '@/stores/usePublishStatusStore';
 
 const convexUrl = import.meta.env.VITE_CONVEX_URL as string;
 
@@ -28,6 +29,18 @@ const ADMIN_QUERIES = new Set([
   'contactMessages:getById',
   'analytics:list',
   'analytics:getByDateRange',
+]);
+
+/** Mutations that change snapshot content on the public portfolio site. */
+const CONTENT_MUTATION_MODULES = new Set([
+  'projects',
+  'certificates',
+  'heroSettings',
+  'aboutSectionImages',
+  'skillCategories',
+  'workExperience',
+  'education',
+  'tools',
 ]);
 
 type ArgsWithoutToken<F extends FunctionReference<'query' | 'mutation'>> = Omit<FunctionArgs<F>, 'adminToken'>;
@@ -70,7 +83,12 @@ export const convexClient = {
   ): Promise<FunctionReturnType<M>> {
     const name = getFunctionName(fn);
     try {
-      return await http.mutation(fn, withToken(name, !PUBLIC_MUTATIONS.has(name), args) as FunctionArgs<M>);
+      const result = await http.mutation(fn, withToken(name, !PUBLIC_MUTATIONS.has(name), args) as FunctionArgs<M>);
+      const moduleName = name.split(':')[0];
+      if (CONTENT_MUTATION_MODULES.has(moduleName)) {
+        usePublishStatusStore.getState().markDirty();
+      }
+      return result;
     } catch (error) {
       return handleAuthError(error);
     }
@@ -81,8 +99,13 @@ export const convexClient = {
     fn: A,
     args?: Omit<FunctionArgs<A>, 'adminToken'>
   ): Promise<FunctionReturnType<A>> {
+    const name = getFunctionName(fn);
     try {
-      return await http.action(fn, withToken(getFunctionName(fn), true, args) as FunctionArgs<A>);
+      const result = await http.action(fn, withToken(name, true, args) as FunctionArgs<A>);
+      if (name === 'publish:publishSite') {
+        usePublishStatusStore.getState().markPublished();
+      }
+      return result;
     } catch (error) {
       return handleAuthError(error);
     }

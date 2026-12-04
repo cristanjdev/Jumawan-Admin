@@ -3,31 +3,105 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 227 100% 8%;
-    --foreground: 210 40% 98%;
-    --card: 227 95% 12%;
-    --card-foreground: 210 40% 98%;
-    --popover: 227 95% 12%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 202 85% 55%;
-    --primary-foreground: 227 100% 8%;
-    --secondary: 227 85% 18%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 220 45% 25%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 197 100% 70%;
-    --accent-foreground: 227 100% 8%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 220 45% 25%;
-    --input: 220 45% 25%;
-    --ring: 197 100% 70%;
-    --radius: 1rem;
-    --navy-900: 227 100% 8%;
-    --navy-800: 227 95% 12%;
-    --navy-700: 227 85% 18%;
-    --navy-600: 227 75% 25%;
+  /* ============================================================================
+     AQUA SPLASH — Global Color System & Elevation Hierarchy
+     Clear 5-tier surface separation:
+       Tier 0: Canvas (--background)
+       Tier 1: Navigation Rail (--sidebar)
+       Tier 2: Primary Cards (--card)
+       Tier 3: Recessed Inputs / Wells (--surface-inset)
+       Tier 4: Elevated Menus / Active States (--popover, --secondary, --surface-hover)
+     ============================================================================ */
+  :root,
+  .dark {
+    /* Surfaces (Deep Oceanic Slate — unmistakable contrast between canvas & cards) */
+    --background: 204 36% 7%;        /* #0B141B deep ocean canvas */
+    --sidebar: 203 33% 9.5%;         /* #101C24 grounded nav rail */
+    --card: 202 29% 12.5%;           /* #16242E clearly lifted card (+5.5% L) */
+    --card-foreground: 194 30% 96%;  /* #F1F8FA crisp cool white */
+    --surface-inset: 204 35% 8.5%;   /* #0E1920 recessed input/dropzone well */
+    --surface-hover: 200 28% 17.5%;  /* #203440 clear hover feedback */
+
+    --popover: 202 30% 14.5%;        /* #1A2B36 floating menus & dialogs */
+    --popover-foreground: 194 30% 96%;
+
+    /* Typography */
+    --foreground: 194 30% 96%;       /* #F1F8FA primary text */
+    --muted: 201 26% 16%;            /* #1E303B subtle fill */
+    --muted-foreground: 197 20% 70%; /* #A3BCC8 high-legibility secondary copy */
+
+    /* Aqua Splash Brand Accent */
+    --primary: 184 82% 48%;          /* #16C7D6 crisp Aqua Splash */
+    --primary-foreground: 204 54% 8%;/* #091921 WCAG AAA dark ink on aqua */
+
+    --secondary: 200 27% 17%;        /* #1F323E neutral pill & secondary button */
+    --secondary-foreground: 194 28% 93%;
+
+    --accent: 199 28% 19%;           /* #233845 subtle interactive surface */
+    --accent-foreground: 194 30% 96%;
+
+    /* Semantic Status Colors (calibrated for dark surfaces) */
+    --destructive: 355 78% 58%;      /* #E7404E */
+    --destructive-foreground: 0 0% 99%;
+    --status-success: 162 72% 46%;   /* #21CA97 seafoam emerald */
+    --status-warning: 38 92% 58%;    /* #F6B236 warm amber */
+    --status-danger: 355 86% 66%;    /* #F25E6B coral red */
+    --status-info: 185 84% 52%;      /* #1ED4E6 aqua info */
+
+    /* Borders & Focus */
+    --border: 200 24% 22%;           /* #2A404E clean structural hairline */
+    --input: 199 25% 27%;            /* #334D5D visibly framed form controls */
+    --ring: 184 85% 54%;             /* #24D8E8 aqua focus ring */
+
+    --radius: 0.5rem;
+    --scrollbar-thumb: 200 24% 25%;
+    --scrollbar-thumb-hover: 196 28% 34%;
+    --card-shadow: 0 1px 2px 0 hsl(204 50% 3% / 0.35);
+    --ambient-splash: radial-gradient(70% 45% at 50% 0%, hsl(184 85% 48% / 0.065), transparent 72%);
+  }
+
+  /* Aqua Splash Light Mode — breezy daylight hierarchy */
+  .light {
+    --background: 192 40% 95.5%;     /* #EEF7F9 soft aqua-mist canvas */
+    --sidebar: 192 34% 98.5%;        /* #F8FCFD clean pale rail */
+    --card: 0 0% 100%;               /* #FFFFFF crisp pure-white elevated cards */
+    --card-foreground: 203 44% 13%;  /* #122631 deep marine ink */
+    --surface-inset: 193 32% 94.5%;  /* #ECF5F7 recessed input/well */
+    --surface-hover: 190 36% 90%;    /* #DCEFF3 subtle aqua hover */
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 203 44% 13%;
+
+    --foreground: 203 44% 13%;       /* #122631 high-contrast ink */
+    --muted: 193 26% 91%;            /* #E1EEF1 subtle track */
+    --muted-foreground: 200 18% 40%; /* #536E7A crisp secondary text */
+
+    --primary: 187 86% 36%;          /* #0DA0B2 rich Aqua Splash for light bg */
+    --primary-foreground: 0 0% 100%; /* #FFFFFF */
+
+    --secondary: 192 30% 92%;        /* #E3F1F4 */
+    --secondary-foreground: 203 40% 16%;
+
+    --accent: 190 34% 90%;
+    --accent-foreground: 203 44% 13%;
+
+    /* Semantic Status Colors (darkened for WCAG AA+ on light surfaces) */
+    --destructive: 354 74% 48%;      /* #D52032 */
+    --destructive-foreground: 0 0% 100%;
+    --status-success: 162 76% 30%;   /* #128764 */
+    --status-warning: 32 88% 38%;    /* #B6670C */
+    --status-danger: 354 74% 46%;    /* #CC1E30 */
+    --status-info: 188 86% 34%;      /* #0C92A3 */
+
+    --border: 194 24% 84%;           /* #CCDFE5 crisp hairline */
+    --input: 194 24% 77%;            /* #B6D0D8 clear input outline */
+    --ring: 187 86% 40%;
+
+    --radius: 0.5rem;
+    --scrollbar-thumb: 195 22% 76%;
+    --scrollbar-thumb-hover: 195 24% 64%;
+    --card-shadow: 0 1px 3px 0 hsl(200 35% 15% / 0.06), 0 1px 2px -1px hsl(200 35% 15% / 0.04);
+    --ambient-splash: radial-gradient(70% 45% at 50% 0%, hsl(186 85% 46% / 0.08), transparent 70%);
   }
 }
 
@@ -38,21 +112,150 @@
 
   html,
   body {
-    @apply bg-background text-foreground;
-    font-family: 'Inter', system-ui, sans-serif;
-    /* Hide scrollbar globally */
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
-  html::-webkit-scrollbar,
-  body::-webkit-scrollbar,
-  *::-webkit-scrollbar {
-    display: none !important;
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
+  /* Slim, theme-aware scrollbars */
   * {
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--scrollbar-thumb)) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--scrollbar-thumb));
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--scrollbar-thumb-hover));
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .animate-page-enter {
+    animation: page-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .bg-aqua-canvas {
+    background-image: var(--ambient-splash);
+    background-repeat: no-repeat;
+  }
+
+  .bg-grid-subtle {
+    background-image:
+      linear-gradient(to right, hsl(var(--border) / 0.45) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--border) / 0.45) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .shadow-surface {
+    box-shadow: var(--card-shadow);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Clean modal, sheet & popover fade transitions — bypasses tailwindcss-animate transform collisions */
+@keyframes overlay-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes overlay-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes modal-fade-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.985);
+  }
+}
+
+@keyframes surface-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes surface-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.modal-overlay-anim[data-state="open"] {
+  animation: overlay-fade-in 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.modal-overlay-anim[data-state="closed"] {
+  animation: overlay-fade-out 130ms ease-in forwards;
+}
+
+.modal-content-anim[data-state="open"] {
+  animation: modal-fade-in 170ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.modal-content-anim[data-state="closed"] {
+  animation: modal-fade-out 130ms ease-in forwards;
+}
+
+.surface-fade-anim[data-state="open"],
+.surface-fade-anim[data-state="delayed-open"],
+.surface-fade-anim[data-state="instant-open"] {
+  animation: surface-fade-in 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.surface-fade-anim[data-state="closed"] {
+  animation: surface-fade-out 120ms ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .modal-overlay-anim,
+  .modal-content-anim,
+  .surface-fade-anim {
+    animation: none !important;
   }
 }

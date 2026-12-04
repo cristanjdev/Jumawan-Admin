@@ -1,52 +1,87 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-} from '@/components/ui/sheet'
-import {
-  LogOut,
-  User,
-  Menu,
-  Rocket,
-  Loader2,
-} from 'lucide-react'
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import { LogOut, Menu, Globe, Loader2, ChevronRight, User, ArrowUpRight, Search, Sun, Moon } from 'lucide-react'
 import { ConvexError } from 'convex/values'
 import { api } from 'convex/_generated/api'
 import { convexClient } from '@/lib/convexClient'
 import { useToast } from '@/hooks/use-toast'
+import { usePublishStatusStore } from '@/stores/usePublishStatusStore'
+import { useThemeStore } from '@/stores/useThemeStore'
+import { PUBLIC_SITE_URL } from '@/lib/siteImage'
+import { formatRelativeTime } from '@/lib/utils'
+import { BrandLogo } from '@/components/ui/BrandLogo'
 import { AdminSidebar } from './AdminSidebar'
+import { findNavContext } from './navigation'
 
-export const AdminNavbar = () => {
-  const [isOpen, setIsOpen] = useState(false)
+interface AdminNavbarProps {
+  onOpenQuickJump?: () => void
+  publishDialogOpen?: boolean
+  onPublishDialogOpenChange?: (open: boolean) => void
+}
+
+export const AdminNavbar = ({
+  onOpenQuickJump,
+  publishDialogOpen: controlledPublishOpen,
+  onPublishDialogOpenChange,
+}: AdminNavbarProps) => {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [internalPublishOpen, setInternalPublishOpen] = useState(false)
+  const [publishing, setPublishing] = useState(false)
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { toast } = useToast()
+
+  const publishDialogOpen = controlledPublishOpen ?? internalPublishOpen
+  const setPublishDialogOpen = onPublishDialogOpenChange ?? setInternalPublishOpen
+
+  const hasUnpublishedChanges = usePublishStatusStore((s) => s.hasUnpublishedChanges)
+  const lastPublishedAt = usePublishStatusStore((s) => s.lastPublishedAt)
+  const theme = useThemeStore((s) => s.theme)
+  const toggleTheme = useThemeStore((s) => s.toggleTheme)
+  const navContext = findNavContext(location.pathname)
+  const siteHost = PUBLIC_SITE_URL.replace(/^https?:\/\//, '')
 
   const handleSignOut = async () => {
     await signOut()
     navigate('/admin')
   }
 
-  // The public site shows a snapshot of the content taken when it's built (so visitors don't use the
-  // Convex free plan); publishing rebuilds it with the latest changes
-  const [publishing, setPublishing] = useState(false)
-  const { toast } = useToast()
   const handlePublish = async () => {
     setPublishing(true)
     try {
       await convexClient.action(api.publish.publishSite)
-      toast({ title: 'Publishing', description: 'The site is rebuilding with your changes. They go live in about a minute.' })
+      setPublishDialogOpen(false)
+      toast({
+        title: 'Publish started',
+        description: `${siteHost} is rebuilding with your latest changes. It typically goes live in about a minute.`,
+      })
     } catch (error) {
-      const description = error instanceof ConvexError ? String(error.data) : 'Could not start the update. Please try again.'
+      const description =
+        error instanceof ConvexError
+          ? String(error.data)
+          : 'Could not trigger the site rebuild. Please try again.'
       toast({ title: 'Publish failed', description, variant: 'destructive' })
     } finally {
       setPublishing(false)
@@ -54,61 +89,160 @@ export const AdminNavbar = () => {
   }
 
   return (
-    <nav className="bg-navy-800 border-b border-navy-700 sticky top-0 z-40">
-      <div className="px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          {/* Mobile Menu & Logo - Hidden on Desktop */}
-          <div className="flex items-center gap-4 md:hidden">
-            <Sheet open={isOpen} onOpenChange={setIsOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="sm" className="text-white hover:bg-navy-700 -ml-2">
-                  <Menu className="w-5 h-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="p-0 border-r-navy-700 w-[280px] bg-navy-800">
-                <AdminSidebar onItemClick={() => setIsOpen(false)} />
-              </SheetContent>
-            </Sheet>
+    <>
+      <header className="sticky top-0 z-40 h-14 border-b border-border bg-background/90 backdrop-blur-sm">
+        <div className="flex h-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          {/* Left: Mobile drawer + Breadcrumb */}
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex items-center gap-2 md:hidden">
+              <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label="Open navigation" className="-ml-1.5">
+                    <Menu className="h-4 w-4" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[260px] p-0">
+                  <AdminSidebar
+                    onItemClick={() => setMobileNavOpen(false)}
+                    onOpenQuickJump={onOpenQuickJump}
+                  />
+                </SheetContent>
+              </Sheet>
+              <Link
+                to="/admin/dashboard"
+                aria-label="Portfolio Studio dashboard"
+                className="flex items-center focus-visible:outline-none"
+              >
+                <BrandLogo className="h-7 shrink-0" />
+              </Link>
+            </div>
 
-            <Link to="/admin/dashboard" className="flex items-center">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">CJJ</span>
+            {navContext && (
+              <div className="hidden min-w-0 items-center gap-1.5 text-xs md:flex">
+                <span className="text-muted-foreground">{navContext.group}</span>
+                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60" />
+                <span className="truncate font-medium text-foreground">{navContext.label}</span>
               </div>
-            </Link>
+            )}
           </div>
 
-          {/* Spacer for desktop alignment if needed, or just let justify-between work */}
-          <div className="hidden md:flex"></div>
+          {/* Right: Mobile search + Publish status + Publish trigger + Theme + Account */}
+          <div className="flex items-center gap-2">
+            {onOpenQuickJump && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onOpenQuickJump}
+                aria-label="Quick jump"
+                className="md:hidden"
+              >
+                <Search className="h-4 w-4" />
+              </Button>
+            )}
 
-          {/* Publish and user menu - Visible on all screens */}
-          <div className="flex items-center gap-2 ml-auto">
+            {hasUnpublishedChanges ? (
+              <span className="hidden items-center gap-1.5 rounded-md border border-status-warning/30 bg-status-warning/10 px-2.5 py-1 text-[11px] font-medium text-status-warning sm:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />
+                Unpublished edits
+              </span>
+            ) : lastPublishedAt ? (
+              <span className="hidden text-[11px] text-muted-foreground sm:inline">
+                Published {formatRelativeTime(lastPublishedAt)}
+              </span>
+            ) : null}
+
             <Button
-              onClick={handlePublish}
+              onClick={() => setPublishDialogOpen(true)}
               disabled={publishing}
               size="sm"
-              title="Put your changes on the public site"
-              className="bg-primary text-white hover:bg-primary/90"
+              variant={hasUnpublishedChanges ? 'default' : 'outline'}
+              title={`Rebuild ${siteHost} with your saved changes`}
             >
-              {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
-              <span className="ml-2">Publish to site</span>
+              {publishing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Globe className="h-3.5 w-3.5" />
+              )}
+              <span>Publish site</span>
             </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to Aqua Light theme' : 'Switch to Aqua Dark theme'}
+              title={theme === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
+              className="text-muted-foreground hover:text-primary"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center space-x-2 text-white hover:bg-navy-700">
-                  <User className="w-4 h-4" />
-                  <span className="hidden sm:block">{user?.email}</span>
+                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground">
+                  <User className="h-3.5 w-3.5" />
+                  <span className="hidden max-w-[160px] truncate text-xs sm:inline">
+                    {user?.email}
+                  </span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={handleSignOut} className="text-red-600">
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Sign Out
+                <DropdownMenuLabel className="font-normal">
+                  <p className="text-[11px] text-muted-foreground">Signed in as</p>
+                  <p className="truncate text-xs font-medium text-foreground">{user?.email}</p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <a href={PUBLIC_SITE_URL} target="_blank" rel="noopener noreferrer">
+                    <ArrowUpRight className="mr-2 h-3.5 w-3.5" />
+                    Open {siteHost}
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleSignOut}
+                  className="text-status-danger focus:bg-status-danger/10 focus:text-status-danger"
+                >
+                  <LogOut className="mr-2 h-3.5 w-3.5" />
+                  Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </div>
-      </div>
-    </nav>
+      </header>
+
+      <AlertDialog open={publishDialogOpen} onOpenChange={(next) => !publishing && setPublishDialogOpen(next)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publish changes to {siteHost}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your edits are already saved in Convex. Publishing triggers a Vercel rebuild that takes
+              a fresh snapshot for the public site—usually live in about a minute.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={publishing}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault()
+                void handlePublish()
+              }}
+              disabled={publishing}
+            >
+              {publishing ? (
+                <>
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  Starting build…
+                </>
+              ) : (
+                'Publish now'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }

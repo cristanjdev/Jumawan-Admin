@@ -1,73 +1,72 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { MessageSquare } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Inbox } from 'lucide-react'
 import { ContactMessage } from '@/lib/types'
+import { formatRelativeTime } from '@/lib/utils'
+import { EmptyState, StatusBadge } from '@/components/admin/shared'
 
 interface RecentMessagesProps {
   messages: ContactMessage[]
 }
 
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'unread': return 'bg-red-500'
-    case 'read': return 'bg-blue-500'
-    case 'replied': return 'bg-green-500'
-    case 'archived': return 'bg-gray-500'
-    default: return 'bg-gray-500'
-  }
-}
-
 export const RecentMessages = ({ messages }: RecentMessagesProps) => {
   return (
-    <Card className="bg-navy-800 border-navy-700">
-      <CardHeader>
-        <CardTitle className="text-white">Recent Messages</CardTitle>
-        <CardDescription>Latest contact form submissions</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {messages.length === 0 ? (
-            <div className="text-center py-8">
-              <MessageSquare className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">No messages yet</p>
-              <p className="text-sm text-muted-foreground mt-1">Contact form submissions will appear here</p>
-            </div>
-          ) : (
-            messages.map((message) => (
-              <div key={message.id} className="group p-4 bg-navy-700 rounded-lg hover:bg-navy-600 transition-all duration-200 border border-navy-600 hover:border-primary/30">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-3 mb-2">
-                      <h4 className="text-sm font-semibold text-white group-hover:text-primary transition-colors">
-                        {message.name}
-                      </h4>
-                      <Badge 
-                        variant="secondary" 
-                        className={`text-xs ${getStatusColor(message.status)}`}
-                      >
-                        {message.status}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mb-2">{message.email}</p>
-                    {message.subject && (
-                      <p className="text-sm font-medium text-gray-200 mb-2">{message.subject}</p>
-                    )}
-                    <p className="text-sm text-gray-300 line-clamp-2 leading-relaxed">
-                      {message.message}
-                    </p>
-                    <div className="flex items-center space-x-4 text-xs text-muted-foreground mt-3">
-                      <span>{new Date(message.created_at).toLocaleDateString()}</span>
-                      <span>•</span>
-                      <span>{new Date(message.created_at).toLocaleTimeString()}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
+    <section className="flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-surface">
+      <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">Recent Messages</h2>
+          <p className="text-xs text-muted-foreground">Latest submissions from the contact form</p>
         </div>
-      </CardContent>
-    </Card>
+        <Link
+          to="/admin/contact"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+        >
+          View all
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      {messages.length === 0 ? (
+        <div className="p-5">
+          <EmptyState
+            icon={<Inbox className="h-4 w-4" />}
+            title="No messages yet"
+            description="New inquiries submitted on your portfolio will appear here."
+            className="border-0 bg-transparent py-8"
+          />
+        </div>
+      ) : (
+        <ul className="divide-y divide-border">
+          {messages.map((message) => (
+            <li key={message.id}>
+              <Link
+                to={`/admin/contact?id=${encodeURIComponent(message.id)}`}
+                className="block px-5 py-3.5 transition-colors hover:bg-surface-hover"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-medium text-foreground">
+                        {message.name}
+                      </span>
+                      <StatusBadge tone={message.status} label={message.status} dot />
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {message.subject ? `${message.subject} — ` : ''}
+                      {message.email}
+                    </p>
+                  </div>
+                  <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
+                    {formatRelativeTime(message.created_at)}
+                  </span>
+                </div>
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                  {message.message}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
-

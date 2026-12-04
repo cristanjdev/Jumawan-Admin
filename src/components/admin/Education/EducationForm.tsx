@@ -3,11 +3,22 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Badge } from '@/components/ui/badge'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { FileUpload } from '@/components/ui/FileUpload'
 import { Education, EducationAchievement } from '@/lib/types'
 import { Plus, X } from 'lucide-react'
+import {
+  FormActionsFooter,
+  FormSection,
+  StatusBadge,
+  TagInput,
+} from '@/components/admin/shared'
 
 type FormData = Omit<Education, 'id' | 'created_at' | 'updated_at'>
 
@@ -29,26 +40,26 @@ const EMPTY: FormData = {
 
 interface EducationFormProps {
   education?: Education | null
-  /** Next free position in the list, used for new entries */
   nextOrder: number
   onSubmit: (data: FormData) => Promise<void>
   onCancel: () => void
   isLoading?: boolean
 }
 
-const field = 'bg-navy-700 border-navy-600 text-white h-9'
-
-export const EducationForm = ({ education, nextOrder, onSubmit, onCancel, isLoading }: EducationFormProps) => {
+export const EducationForm = ({
+  education,
+  nextOrder,
+  onSubmit,
+  onCancel,
+  isLoading,
+}: EducationFormProps) => {
   const [formData, setFormData] = useState<FormData>({ ...EMPTY, order_index: nextOrder })
-  const [courseInput, setCourseInput] = useState('')
   const [achTitle, setAchTitle] = useState('')
   const [achDetail, setAchDetail] = useState('')
   const [achGroup, setAchGroup] = useState<EducationAchievement['group']>('Recognition')
 
   useEffect(() => {
     if (education) {
-      // Pick the editable fields only; the stored document also carries _id, _creationTime and id,
-      // which the update mutation rejects
       setFormData({
         degree: education.degree,
         level: education.level,
@@ -69,139 +80,281 @@ export const EducationForm = ({ education, nextOrder, onSubmit, onCancel, isLoad
     }
   }, [education, nextOrder])
 
-  const set = <K extends keyof FormData>(key: K, value: FormData[K]) => setFormData((f) => ({ ...f, [key]: value }))
-
-  const addCourse = () => {
-    const value = courseInput.trim()
-    if (value && !formData.coursework.includes(value)) set('coursework', [...formData.coursework, value])
-    setCourseInput('')
-  }
+  const set = <K extends keyof FormData>(key: K, value: FormData[K]) =>
+    setFormData((f) => ({ ...f, [key]: value }))
 
   const addAchievement = () => {
     const title = achTitle.trim()
     if (!title) return
-    set('achievements', [...formData.achievements, { title, detail: achDetail.trim() || undefined, group: achGroup }])
+    set('achievements', [
+      ...formData.achievements,
+      { title, detail: achDetail.trim() || undefined, group: achGroup },
+    ])
     setAchTitle('')
     setAchDetail('')
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await onSubmit({ ...formData, honors: formData.honors?.trim() || undefined, image_url: formData.image_url || undefined })
+    await onSubmit({
+      ...formData,
+      degree: formData.degree.trim(),
+      school: formData.school.trim(),
+      level: formData.level.trim(),
+      period: formData.period.trim(),
+      location: formData.location.trim(),
+      status: formData.status.trim(),
+      honors: formData.honors?.trim() || undefined,
+      image_url: formData.image_url || undefined,
+    })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2 md:col-span-2">
-          <Label htmlFor="degree" className="text-white text-sm font-medium">Degree / Program *</Label>
-          <Input id="degree" required value={formData.degree} onChange={(e) => set('degree', e.target.value)} className={field} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="school" className="text-white text-sm font-medium">School *</Label>
-          <Input id="school" required value={formData.school} onChange={(e) => set('school', e.target.value)} className={field} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="level" className="text-white text-sm font-medium">Level *</Label>
-          <Input id="level" required value={formData.level} onChange={(e) => set('level', e.target.value)} placeholder="e.g., Bachelor's degree" className={field} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="period" className="text-white text-sm font-medium">Years attended *</Label>
-          <Input id="period" required value={formData.period} onChange={(e) => set('period', e.target.value)} placeholder="e.g., 2022 – 2026" className={field} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="location" className="text-white text-sm font-medium">Location</Label>
-          <Input id="location" value={formData.location} onChange={(e) => set('location', e.target.value)} className={field} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="status" className="text-white text-sm font-medium">Status</Label>
-          <Input id="status" value={formData.status} onChange={(e) => set('status', e.target.value)} placeholder="e.g., Graduated" className={field} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="honors" className="text-white text-sm font-medium">Honors</Label>
-          <Input id="honors" value={formData.honors ?? ''} onChange={(e) => set('honors', e.target.value)} placeholder="e.g., With Honors" className={field} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="gpa" className="text-white text-sm font-medium">GPA</Label>
-          <Input id="gpa" value={formData.gpa} onChange={(e) => set('gpa', e.target.value)} className={field} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="order_index" className="text-white text-sm font-medium">Order (lower shows first)</Label>
-          <Input id="order_index" type="number" value={formData.order_index} onChange={(e) => set('order_index', Number(e.target.value))} className={field} />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="description" className="text-white text-sm font-medium">Description</Label>
-        <Textarea id="description" rows={3} value={formData.description} onChange={(e) => set('description', e.target.value)} className="bg-navy-700 border-navy-600 text-white" />
-      </div>
-
-      <FileUpload
-        onUpload={(url) => set('image_url', url)}
-        onRemove={() => set('image_url', '')}
-        currentImage={formData.image_url}
-        folder="education"
-        className="space-y-2"
-      />
-
-      <div className="space-y-2">
-        <Label className="text-white text-sm font-medium">Key coursework</Label>
-        <div className="flex gap-2">
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <FormSection title="Program & Institution">
+        <div className="space-y-1.5">
+          <Label htmlFor="edu-degree" className="text-xs font-medium text-foreground">
+            Degree / Program *
+          </Label>
           <Input
-            value={courseInput}
-            onChange={(e) => setCourseInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCourse())}
-            placeholder="Add a subject"
-            className={field}
+            id="edu-degree"
+            required
+            value={formData.degree}
+            onChange={(e) => set('degree', e.target.value)}
+            placeholder="e.g. Bachelor of Science in Information Technology"
           />
-          <Button type="button" variant="outline" size="sm" onClick={addCourse} className="h-9" aria-label="Add subject"><Plus className="w-4 h-4" /></Button>
         </div>
-        <div className="flex flex-wrap gap-1">
-          {formData.coursework.map((c) => (
-            <Badge key={c} variant="secondary" className="gap-1">
-              {c}
-              <button type="button" aria-label={`Remove ${c}`} onClick={() => set('coursework', formData.coursework.filter((x) => x !== c))}>
-                <X className="w-3 h-3" />
-              </button>
-            </Badge>
-          ))}
-        </div>
-      </div>
 
-      <div className="space-y-2">
-        <Label className="text-white text-sm font-medium">Recognition, leadership &amp; activities</Label>
-        <div className="grid gap-2 md:grid-cols-[1fr_8rem_12rem_auto]">
-          <Input value={achTitle} onChange={(e) => setAchTitle(e.target.value)} placeholder="Title" className={field} />
-          <Input value={achDetail} onChange={(e) => setAchDetail(e.target.value)} placeholder="Year / span" className={field} />
-          <Select value={achGroup} onValueChange={(v) => setAchGroup(v as EducationAchievement['group'])}>
-            <SelectTrigger className={field}><SelectValue /></SelectTrigger>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="edu-school" className="text-xs font-medium text-foreground">
+              School *
+            </Label>
+            <Input
+              id="edu-school"
+              required
+              value={formData.school}
+              onChange={(e) => set('school', e.target.value)}
+              placeholder="University or school name"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="edu-level" className="text-xs font-medium text-foreground">
+              Level *
+            </Label>
+            <Input
+              id="edu-level"
+              required
+              value={formData.level}
+              onChange={(e) => set('level', e.target.value)}
+              placeholder="e.g. Bachelor's degree"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="edu-period" className="text-xs font-medium text-foreground">
+              Years attended *
+            </Label>
+            <Input
+              id="edu-period"
+              required
+              value={formData.period}
+              onChange={(e) => set('period', e.target.value)}
+              placeholder="e.g. 2022 – 2026"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="edu-location" className="text-xs font-medium text-foreground">
+              Location
+            </Label>
+            <Input
+              id="edu-location"
+              value={formData.location}
+              onChange={(e) => set('location', e.target.value)}
+              placeholder="City, Province"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-3.5 sm:grid-cols-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="edu-status" className="text-xs font-medium text-foreground">
+              Status
+            </Label>
+            <Input
+              id="edu-status"
+              value={formData.status}
+              onChange={(e) => set('status', e.target.value)}
+              placeholder="Graduated"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="edu-honors" className="text-xs font-medium text-foreground">
+              Honors
+            </Label>
+            <Input
+              id="edu-honors"
+              value={formData.honors ?? ''}
+              onChange={(e) => set('honors', e.target.value)}
+              placeholder="With Honors"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="edu-gpa" className="text-xs font-medium text-foreground">
+              GPA
+            </Label>
+            <Input
+              id="edu-gpa"
+              value={formData.gpa}
+              onChange={(e) => set('gpa', e.target.value)}
+              placeholder="Optional"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="edu-order" className="text-xs font-medium text-foreground">
+              Order
+            </Label>
+            <Input
+              id="edu-order"
+              type="number"
+              value={formData.order_index}
+              onChange={(e) => set('order_index', Number(e.target.value) || 0)}
+            />
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection title="Summary & Photo">
+        <div className="space-y-1.5">
+          <Label htmlFor="edu-desc" className="text-xs font-medium text-foreground">
+            Description
+          </Label>
+          <Textarea
+            id="edu-desc"
+            rows={3}
+            value={formData.description}
+            onChange={(e) => set('description', e.target.value)}
+            placeholder="Overview of what this degree or track focused on"
+          />
+        </div>
+
+        <FileUpload
+          label="Card photo"
+          folder="education"
+          previewMode="landscape"
+          currentImage={formData.image_url}
+          onUpload={(url) => set('image_url', url)}
+          onRemove={() => set('image_url', '')}
+        />
+      </FormSection>
+
+      <FormSection title="Key Coursework">
+        <TagInput
+          values={formData.coursework}
+          onChange={(coursework) => set('coursework', coursework)}
+          placeholder="Add a subject and press Enter"
+        />
+      </FormSection>
+
+      <FormSection title="Recognition, Leadership & Activities">
+        <div className="grid gap-2 sm:grid-cols-[1fr_7.5rem_11.5rem_auto]">
+          <Input
+            value={achTitle}
+            onChange={(e) => setAchTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                addAchievement()
+              }
+            }}
+            placeholder="Title (e.g. Dean's Lister)"
+          />
+          <Input
+            value={achDetail}
+            onChange={(e) => setAchDetail(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                addAchievement()
+              }
+            }}
+            placeholder="Year / span"
+          />
+          <Select
+            value={achGroup}
+            onValueChange={(v) => setAchGroup(v as EducationAchievement['group'])}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="Recognition">Recognition</SelectItem>
               <SelectItem value="Leadership & activities">Leadership &amp; activities</SelectItem>
             </SelectContent>
           </Select>
-          <Button type="button" variant="outline" size="sm" onClick={addAchievement} className="h-9" aria-label="Add entry"><Plus className="w-4 h-4" /></Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={addAchievement}
+            className="h-9 px-3"
+            aria-label="Add recognition or activity"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
         </div>
-        <ul className="space-y-1">
-          {formData.achievements.map((a, i) => (
-            <li key={`${a.title}-${i}`} className="flex items-center justify-between gap-3 rounded bg-navy-700/60 px-3 py-1.5 text-sm text-white">
-              <span className="min-w-0 truncate">
-                {a.title}
-                {a.detail && <span className="text-muted-foreground"> · {a.detail}</span>}
-                <span className="text-muted-foreground"> · {a.group}</span>
-              </span>
-              <button type="button" aria-label={`Remove ${a.title}`} onClick={() => set('achievements', formData.achievements.filter((_, j) => j !== i))}>
-                <X className="w-4 h-4 text-red-400" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
 
-      <div className="flex justify-end gap-2 pt-2">
-        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" disabled={isLoading}>{isLoading ? 'Saving…' : education ? 'Update' : 'Create'}</Button>
-      </div>
+        {formData.achievements.length > 0 && (
+          <ul className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface-inset">
+            {formData.achievements.map((a, i) => (
+              <li
+                key={`${a.title}-${i}`}
+                className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+              >
+                <div className="min-w-0 flex flex-wrap items-center gap-2">
+                  <span className="font-medium text-foreground">{a.title}</span>
+                  {a.detail && (
+                    <span className="font-mono text-[11px] text-muted-foreground">{a.detail}</span>
+                  )}
+                  <StatusBadge
+                    tone={a.group === 'Recognition' ? 'featured' : 'neutral'}
+                    label={a.group}
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Remove ${a.title}`}
+                  onClick={() =>
+                    set(
+                      'achievements',
+                      formData.achievements.filter((_, j) => j !== i)
+                    )
+                  }
+                  className="shrink-0 rounded p-1 text-muted-foreground hover:bg-status-danger/10 hover:text-status-danger"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </FormSection>
+
+      <FormActionsFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? 'Saving…' : education ? 'Save changes' : 'Create education'}
+        </Button>
+      </FormActionsFooter>
     </form>
   )
 }

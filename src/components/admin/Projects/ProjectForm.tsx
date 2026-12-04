@@ -4,35 +4,42 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
-import { Badge } from '@/components/ui/badge'
 import { FileUpload } from '@/components/ui/FileUpload'
 import { Project, ProjectFormData } from '@/lib/types'
 import { useProjectStore } from '@/stores/useProjectStore'
+import { FormSection, FormActionsFooter, TagInput } from '@/components/admin/shared'
 
 interface ProjectFormProps {
   project?: Project | null
+  nextOrderIndex?: number
   onSubmit: (data: Omit<Project, 'id' | 'created_at' | 'updated_at'>) => Promise<void>
   onCancel: () => void
   isLoading?: boolean
 }
 
-export const ProjectForm = ({ project, onSubmit, onCancel, isLoading }: ProjectFormProps) => {
-  const [formData, setFormData] = useState<ProjectFormData>({
-    title: '',
-    description: '',
-    about: '',
-    category: '',
-    year: '',
-    image_url: '',
-    live_url: '',
-    github_url: '',
-    technologies: [],
-    featured: false,
-    order_index: 0
-  })
-  const [techInput, setTechInput] = useState('')
+const createEmpty = (orderIndex: number): ProjectFormData => ({
+  title: '',
+  description: '',
+  about: '',
+  category: '',
+  year: new Date().getFullYear().toString(),
+  image_url: '',
+  live_url: '',
+  github_url: '',
+  technologies: [],
+  featured: false,
+  order_index: orderIndex,
+})
 
-  // The categories already in use, offered as suggestions so a new project joins an existing filter on the site
+export const ProjectForm = ({
+  project,
+  nextOrderIndex = 0,
+  onSubmit,
+  onCancel,
+  isLoading,
+}: ProjectFormProps) => {
+  const [formData, setFormData] = useState<ProjectFormData>(() => createEmpty(nextOrderIndex))
+
   const projects = useProjectStore((state) => state.projects)
   const categories = useMemo(
     () => [...new Set(projects.map((p) => p.category).filter((c): c is string => !!c))].sort(),
@@ -52,191 +59,200 @@ export const ProjectForm = ({ project, onSubmit, onCancel, isLoading }: ProjectF
         github_url: project.github_url || '',
         technologies: project.technologies,
         featured: project.featured,
-        order_index: project.order_index
+        order_index: project.order_index,
       })
+    } else {
+      setFormData(createEmpty(nextOrderIndex))
     }
-  }, [project])
+  }, [project, nextOrderIndex])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await onSubmit(formData)
-  }
-
-  const addTechnology = () => {
-    if (techInput.trim() && !formData.technologies.includes(techInput.trim())) {
-      setFormData({
-        ...formData,
-        technologies: [...formData.technologies, techInput.trim()]
-      })
-      setTechInput('')
-    }
-  }
-
-  const removeTechnology = (tech: string) => {
-    setFormData({
+    await onSubmit({
       ...formData,
-      technologies: formData.technologies.filter(t => t !== tech)
+      title: formData.title.trim(),
+      description: formData.description.trim(),
+      about: formData.about?.trim() || '',
+      category: formData.category?.trim() || '',
+      year: formData.year?.trim() || '',
+      live_url: formData.live_url?.trim() || '',
+      github_url: formData.github_url?.trim() || '',
     })
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-3 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="title" className="text-white text-sm font-medium">Title *</Label>
+      <FormSection title="Basics">
+        <div className="space-y-1.5">
+          <Label htmlFor="project-title" className="text-xs font-medium text-foreground">
+            Title *
+          </Label>
           <Input
-            id="title"
+            id="project-title"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            placeholder="Project title"
+            placeholder="e.g. LDCU Clinic Management System"
             required
-            className="bg-navy-700 border-navy-600 text-white h-9"
           />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="order_index" className="text-white text-sm font-medium">Order Index</Label>
-          <Input
-            id="order_index"
-            type="number"
-            value={formData.order_index}
-            onChange={(e) => setFormData({ ...formData, order_index: parseInt(e.target.value) || 0 })}
-            placeholder="Display order"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
+
+        <div className="grid gap-3.5 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="project-category" className="text-xs font-medium text-foreground">
+              Category
+            </Label>
+            <Input
+              id="project-category"
+              list="project-categories"
+              value={formData.category}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+              placeholder="e.g. Web App"
+            />
+            <datalist id="project-categories">
+              {categories.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="project-year" className="text-xs font-medium text-foreground">
+              Year
+            </Label>
+            <Input
+              id="project-year"
+              value={formData.year}
+              onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+              placeholder="2026"
+              inputMode="numeric"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="project-order" className="text-xs font-medium text-foreground">
+              Display Order
+            </Label>
+            <Input
+              id="project-order"
+              type="number"
+              value={formData.order_index}
+              onChange={(e) =>
+                setFormData({ ...formData, order_index: parseInt(e.target.value, 10) || 0 })
+              }
+            />
+          </div>
         </div>
-        <div className="flex items-center space-x-2 pt-6">
+
+        <div className="flex items-center justify-between rounded-md border border-border bg-surface-inset px-3.5 py-2.5">
+          <div>
+            <Label htmlFor="project-featured" className="cursor-pointer text-xs font-medium text-foreground">
+              Featured project
+            </Label>
+            <p className="text-[11px] text-muted-foreground">
+              Highlights this project in the Featured Projects showcase on the homepage.
+            </p>
+          </div>
           <Switch
-            id="featured"
+            id="project-featured"
             checked={formData.featured}
             onCheckedChange={(checked) => setFormData({ ...formData, featured: checked })}
           />
-          <Label htmlFor="featured" className="text-white text-sm font-medium">Featured Project</Label>
         </div>
-      </div>
+      </FormSection>
 
-      <div className="space-y-2">
-        <Label htmlFor="description" className="text-white text-sm font-medium">Description *</Label>
-        <Textarea
-          id="description"
-          value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          placeholder="Project description"
-          required
-          className="bg-navy-700 border-navy-600 text-white"
-          rows={3}
+      <FormSection title="Copy">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="project-description" className="text-xs font-medium text-foreground">
+              Short summary *
+            </Label>
+            <span className="tabular-nums text-[11px] text-muted-foreground">
+              {formData.description.length} chars
+            </span>
+          </div>
+          <Textarea
+            id="project-description"
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            placeholder="One or two sentences shown on the project card"
+            required
+            rows={3}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="project-about" className="text-xs font-medium text-foreground">
+            Detailed overview
+          </Label>
+          <Textarea
+            id="project-about"
+            value={formData.about}
+            onChange={(e) => setFormData({ ...formData, about: e.target.value })}
+            placeholder="What the project solves, architecture highlights, and outcomes shown inside the project modal"
+            rows={7}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Leave a blank line between paragraphs.
+          </p>
+        </div>
+      </FormSection>
+
+      <FormSection title="Media & Links">
+        <FileUpload
+          label="Cover image"
+          folder="projects"
+          previewMode="landscape"
+          currentImage={formData.image_url}
+          onUpload={(url) => setFormData((prev) => ({ ...prev, image_url: url }))}
+          onRemove={() => setFormData((prev) => ({ ...prev, image_url: '' }))}
         />
-      </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="category" className="text-white text-sm font-medium">Category</Label>
-          <Input
-            id="category"
-            list="project-categories"
-            value={formData.category}
-            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            placeholder="e.g. Web App"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-          <datalist id="project-categories">
-            {categories.map((c) => <option key={c} value={c} />)}
-          </datalist>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="year" className="text-white text-sm font-medium">Year</Label>
-          <Input
-            id="year"
-            value={formData.year}
-            onChange={(e) => setFormData({ ...formData, year: e.target.value })}
-            placeholder="e.g. 2026"
-            inputMode="numeric"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-      </div>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="project-live" className="text-xs font-medium text-foreground">
+              Live URL
+            </Label>
+            <Input
+              id="project-live"
+              type="url"
+              value={formData.live_url}
+              onChange={(e) => setFormData({ ...formData, live_url: e.target.value })}
+              placeholder="https://..."
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="about" className="text-white text-sm font-medium">About</Label>
-        <Textarea
-          id="about"
-          value={formData.about}
-          onChange={(e) => setFormData({ ...formData, about: e.target.value })}
-          placeholder="What the project does, shown in its details on the site"
-          className="bg-navy-700 border-navy-600 text-white"
-          rows={8}
+          <div className="space-y-1.5">
+            <Label htmlFor="project-github" className="text-xs font-medium text-foreground">
+              GitHub URL
+            </Label>
+            <Input
+              id="project-github"
+              type="url"
+              value={formData.github_url}
+              onChange={(e) => setFormData({ ...formData, github_url: e.target.value })}
+              placeholder="https://github.com/..."
+            />
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection title="Tech Stack">
+        <TagInput
+          values={formData.technologies}
+          onChange={(technologies) => setFormData({ ...formData, technologies })}
+          placeholder="e.g. React, TypeScript, Convex (Enter or comma to add)"
+          allowCommaSplit
         />
-        <p className="text-xs text-gray-400">Leave a blank line between paragraphs.</p>
-      </div>
+      </FormSection>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="live_url" className="text-white text-sm font-medium">Live URL</Label>
-          <Input
-            id="live_url"
-            value={formData.live_url}
-            onChange={(e) => setFormData({ ...formData, live_url: e.target.value })}
-            placeholder="Live demo URL"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="github_url" className="text-white text-sm font-medium">GitHub URL</Label>
-          <Input
-            id="github_url"
-            value={formData.github_url}
-            onChange={(e) => setFormData({ ...formData, github_url: e.target.value })}
-            placeholder="GitHub repository URL"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-      </div>
-
-      <FileUpload
-        onUpload={(url) => setFormData({ ...formData, image_url: url })}
-        currentImage={formData.image_url}
-        folder="projects"
-        className="space-y-2"
-      />
-
-      <div className="space-y-2">
-        <Label className="text-white text-sm font-medium">Technologies</Label>
-        <div className="flex gap-2">
-          <Input
-            value={techInput}
-            onChange={(e) => setTechInput(e.target.value)}
-            placeholder="Add technology"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-            onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTechnology())}
-          />
-          <Button type="button" onClick={addTechnology} variant="outline" className="h-9">
-            Add
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-2 mt-2">
-          {formData.technologies.map((tech) => (
-            <Badge key={tech} variant="secondary" className="flex items-center gap-1 text-xs">
-              {tech}
-              <button
-                type="button"
-                onClick={() => removeTechnology(tech)}
-                className="ml-1 hover:text-red-500"
-              >
-                ×
-              </button>
-            </Badge>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex justify-end space-x-3 pt-4 border-t border-navy-600">
-        <Button type="button" variant="outline" onClick={onCancel} className="h-9" disabled={isLoading}>
+      <FormActionsFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
-        <Button type="submit" className="h-9" disabled={isLoading}>
-          {project ? 'Update' : 'Create'} Project
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? 'Saving…' : project ? 'Save changes' : 'Create project'}
         </Button>
-      </div>
+      </FormActionsFooter>
     </form>
   )
 }
-

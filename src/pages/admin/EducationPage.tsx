@@ -1,14 +1,20 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { GraduationCap, Plus } from 'lucide-react'
 import { EducationForm } from '@/components/admin/Education/EducationForm'
 import { EducationList } from '@/components/admin/Education/EducationList'
 import { useEducation } from '@/hooks/useEducation'
 import { useToast } from '@/hooks/use-toast'
 import { CreateEducationInput, Education } from '@/lib/types'
+import {
+  PageHeader,
+  EditorDrawer,
+  PageSkeleton,
+  EmptyState,
+  StatusBadge,
+} from '@/components/admin/shared'
 
-/** The entries the portfolio shows today; "Import current entries" copies them into the database so they can be edited here */
+/** Built-in portfolio entries; "Import current entries" seeds them into Convex so they can be edited here */
 const CURRENT_ENTRIES: CreateEducationInput[] = [
   {
     degree: 'Bachelor of Science in Information Technology',
@@ -50,23 +56,39 @@ const CURRENT_ENTRIES: CreateEducationInput[] = [
     status: 'Graduated',
     description:
       'My first formal introduction to technology. The ICT track covered how computers and networks work, programming logic and the basics of code, building and styling web pages, and working with databases. It gave me the foundation for the BSIT degree that followed.',
-    coursework: ['Computer Programming', 'Programming Logic', 'Web Development (HTML, CSS)', 'Database Fundamentals', 'Networking Basics', 'Computer Systems Servicing', 'Empowerment Technologies', 'Digital Design', 'Work Immersion'],
+    coursework: [
+      'Computer Programming',
+      'Programming Logic',
+      'Web Development (HTML, CSS)',
+      'Database Fundamentals',
+      'Networking Basics',
+      'Computer Systems Servicing',
+      'Empowerment Technologies',
+      'Digital Design',
+      'Work Immersion',
+    ],
     achievements: [],
     order_index: 1,
   },
 ]
 
 export const EducationPage = () => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [editing, setEditing] = useState<Education | null>(null)
   const [saving, setSaving] = useState(false)
   const { education, isLoading, create, update, remove } = useEducation()
   const { toast } = useToast()
 
-  const fail = (description: string) => toast({ title: 'Error', description, variant: 'destructive' })
+  const sortedEducation = useMemo(
+    () => [...education].sort((a, b) => a.order_index - b.order_index),
+    [education]
+  )
+
+  const fail = (description: string) =>
+    toast({ title: 'Error', description, variant: 'destructive' })
 
   const close = () => {
-    setIsDialogOpen(false)
+    setIsDrawerOpen(false)
     setEditing(null)
   }
 
@@ -75,10 +97,10 @@ export const EducationPage = () => {
     try {
       if (editing) await update({ id: editing.id, ...data })
       else await create(data)
-      toast({ title: 'Success', description: `Education ${editing ? 'updated' : 'created'} successfully` })
+      toast({ title: editing ? 'Education updated' : 'Education added' })
       close()
     } catch {
-      fail('Failed to save education')
+      fail('Could not save the education entry.')
     } finally {
       setSaving(false)
     }
@@ -87,9 +109,9 @@ export const EducationPage = () => {
   const handleDelete = async (id: string) => {
     try {
       await remove(id)
-      toast({ title: 'Success', description: 'Education deleted successfully' })
+      toast({ title: 'Education deleted' })
     } catch {
-      fail('Failed to delete education')
+      fail('Could not delete the education entry.')
     }
   }
 
@@ -97,57 +119,85 @@ export const EducationPage = () => {
     setSaving(true)
     try {
       for (const entry of CURRENT_ENTRIES) await create(entry)
-      toast({ title: 'Success', description: 'Current entries imported. You can now edit them and add images.' })
+      toast({
+        title: 'Entries imported',
+        description: 'You can now edit your education records and attach photos.',
+      })
     } catch {
-      fail('Failed to import the current entries')
+      fail('Could not import the built-in entries.')
     } finally {
       setSaving(false)
     }
   }
 
   if (isLoading && education.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
-      </div>
-    )
+    return <PageSkeleton variant="list" rows={2} />
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-white">Education Management</h1>
-          <p className="text-muted-foreground">Manage your education entries and their images</p>
-        </div>
-        <Button onClick={() => { setEditing(null); setIsDialogOpen(true) }}>
-          <Plus className="w-4 h-4 mr-2" />
-          Add Education
-        </Button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Education"
+        description="Degrees, coursework, honors, leadership activities, and campus photography"
+        meta={
+          sortedEducation.length > 0 ? (
+            <StatusBadge tone="neutral" label={`${sortedEducation.length} entries`} />
+          ) : undefined
+        }
+        actions={
+          <Button
+            size="sm"
+            onClick={() => {
+              setEditing(null)
+              setIsDrawerOpen(true)
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add education
+          </Button>
+        }
+      />
 
-      {education.length === 0 ? (
-        <div className="text-center py-12">
-          <GraduationCap className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-white mb-2">No education in the database yet</h3>
-          <p className="text-muted-foreground mb-4">
-            The portfolio is showing its built-in entries. Import them to edit them here and attach images.
-          </p>
-          <Button onClick={importCurrent} disabled={saving}>{saving ? 'Importing…' : 'Import current entries'}</Button>
-        </div>
+      {sortedEducation.length === 0 ? (
+        <EmptyState
+          icon={<GraduationCap className="h-4 w-4" />}
+          title="No education entries in Convex yet"
+          description="The portfolio is currently using its built-in fallback entries. Import them into Convex to edit copy and upload card photos."
+          action={
+            <Button size="sm" onClick={importCurrent} disabled={saving}>
+              {saving ? 'Importing…' : 'Import current entries'}
+            </Button>
+          }
+        />
       ) : (
-        <EducationList education={education} onEdit={(e) => { setEditing(e); setIsDialogOpen(true) }} onDelete={handleDelete} />
+        <EducationList
+          education={sortedEducation}
+          onEdit={(e) => {
+            setEditing(e)
+            setIsDrawerOpen(true)
+          }}
+          onDelete={handleDelete}
+        />
       )}
 
-      <Dialog open={isDialogOpen} onOpenChange={(open) => (open ? setIsDialogOpen(true) : close())}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-navy-800 border-navy-700">
-          <DialogHeader>
-            <DialogTitle className="text-white">{editing ? 'Edit Education' : 'Add New Education'}</DialogTitle>
-            <DialogDescription>{editing ? 'Update this entry and its image' : 'Create a new education entry'}</DialogDescription>
-          </DialogHeader>
-          <EducationForm education={editing} nextOrder={education.length} onSubmit={handleSubmit} onCancel={close} isLoading={saving} />
-        </DialogContent>
-      </Dialog>
+      <EditorDrawer
+        open={isDrawerOpen}
+        onOpenChange={(open) => (open ? setIsDrawerOpen(true) : close())}
+        title={editing ? `Edit “${editing.degree}”` : 'Add Education'}
+        description={
+          editing
+            ? 'Update program details, coursework, recognitions, and photo.'
+            : 'Add a degree or academic track to your portfolio.'
+        }
+      >
+        <EducationForm
+          education={editing}
+          nextOrder={sortedEducation.length}
+          onSubmit={handleSubmit}
+          onCancel={close}
+          isLoading={saving}
+        />
+      </EditorDrawer>
     </div>
   )
 }

@@ -2,41 +2,59 @@ import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
-import { Badge } from '@/components/ui/badge'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { FileUpload } from '@/components/ui/FileUpload'
 import { WorkExperience, WorkExperienceFormData } from '@/lib/types'
+import {
+  BulletListEditor,
+  FormActionsFooter,
+  FormSection,
+  TagInput,
+} from '@/components/admin/shared'
 
 interface WorkExperienceFormProps {
   experience?: WorkExperience | null
+  nextOrderIndex?: number
   onSubmit: (data: Omit<WorkExperience, 'id' | 'created_at' | 'updated_at'>) => Promise<void>
   onCancel: () => void
   isLoading?: boolean
 }
 
-export const WorkExperienceForm = ({ experience, onSubmit, onCancel, isLoading }: WorkExperienceFormProps) => {
-  const [formData, setFormData] = useState<WorkExperienceFormData>({
-    company: '',
-    position: '',
-    type: 'Full-time',
-    location: '',
-    start_date: '',
-    end_date: '',
-    current: false,
-    duration: '',
-    achievements: [],
-    responsibilities: [],
-    technologies: [],
-    team_size: '',
-    company_size: '',
-    image_url: '',
-    order_index: 0
-  })
-  const [achievementInput, setAchievementInput] = useState('')
-  const [responsibilityInput, setResponsibilityInput] = useState('')
-  const [techInput, setTechInput] = useState('')
+const createEmpty = (orderIndex: number): WorkExperienceFormData => ({
+  company: '',
+  position: '',
+  type: 'Full-time',
+  location: '',
+  start_date: '',
+  end_date: '',
+  current: false,
+  duration: '',
+  achievements: [],
+  responsibilities: [],
+  technologies: [],
+  team_size: '',
+  company_size: '',
+  image_url: '',
+  order_index: orderIndex,
+})
+
+export const WorkExperienceForm = ({
+  experience,
+  nextOrderIndex = 0,
+  onSubmit,
+  onCancel,
+  isLoading,
+}: WorkExperienceFormProps) => {
+  const [formData, setFormData] = useState<WorkExperienceFormData>(() =>
+    createEmpty(nextOrderIndex)
+  )
 
   useEffect(() => {
     if (experience) {
@@ -55,274 +73,246 @@ export const WorkExperienceForm = ({ experience, onSubmit, onCancel, isLoading }
         team_size: experience.team_size || '',
         company_size: experience.company_size || '',
         image_url: experience.image_url || '',
-        order_index: experience.order_index
+        order_index: experience.order_index,
       })
+    } else {
+      setFormData(createEmpty(nextOrderIndex))
     }
-  }, [experience])
+  }, [experience, nextOrderIndex])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await onSubmit(formData)
-  }
-
-  const addItem = (field: 'achievements' | 'responsibilities' | 'technologies', input: string, setInput: (v: string) => void) => {
-    if (input.trim() && !formData[field].includes(input.trim())) {
-      setFormData({
-        ...formData,
-        [field]: [...formData[field], input.trim()]
-      })
-      setInput('')
-    }
-  }
-
-  const removeItem = (field: 'achievements' | 'responsibilities' | 'technologies', item: string) => {
-    setFormData({
+    await onSubmit({
       ...formData,
-      [field]: formData[field].filter(i => i !== item)
+      company: formData.company.trim(),
+      position: formData.position.trim(),
+      location: formData.location.trim(),
+      end_date: formData.current ? undefined : formData.end_date || undefined,
+      duration: formData.duration?.trim() || undefined,
+      team_size: formData.team_size?.trim() || undefined,
+      company_size: formData.company_size?.trim() || undefined,
+      image_url: formData.image_url || undefined,
     })
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="company" className="text-white text-sm font-medium">Company *</Label>
-          <Input
-            id="company"
-            value={formData.company}
-            onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-            placeholder="Company name"
-            required
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="position" className="text-white text-sm font-medium">Position *</Label>
-          <Input
-            id="position"
-            value={formData.position}
-            onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-            placeholder="Job title"
-            required
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-      </div>
+      <FormSection title="Role & Timeline">
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-position" className="text-xs font-medium text-foreground">
+              Position *
+            </Label>
+            <Input
+              id="exp-position"
+              value={formData.position}
+              onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+              placeholder="e.g. Full-Stack Developer Intern"
+              required
+            />
+          </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="type" className="text-white text-sm font-medium">Type *</Label>
-          <Select value={formData.type} onValueChange={(value: any) => setFormData({ ...formData, type: value })}>
-            <SelectTrigger className="bg-navy-700 border-navy-600 text-white h-9">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Full-time">Full-time</SelectItem>
-              <SelectItem value="Part-time">Part-time</SelectItem>
-              <SelectItem value="Freelance">Freelance</SelectItem>
-              <SelectItem value="Internship">Internship</SelectItem>
-              <SelectItem value="Contract">Contract</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-company" className="text-xs font-medium text-foreground">
+              Company *
+            </Label>
+            <Input
+              id="exp-company"
+              value={formData.company}
+              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+              placeholder="Company or client name"
+              required
+            />
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="location" className="text-white text-sm font-medium">Location *</Label>
-          <Input
-            id="location"
-            value={formData.location}
-            onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-            placeholder="City, Country"
-            required
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="order_index" className="text-white text-sm font-medium">Order Index</Label>
-          <Input
-            id="order_index"
-            type="number"
-            value={formData.order_index}
-            onChange={(e) => setFormData({ ...formData, order_index: parseInt(e.target.value) || 0 })}
-            placeholder="Display order"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-      </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="start_date" className="text-white text-sm font-medium">Start Date *</Label>
-          <Input
-            id="start_date"
-            type="date"
-            value={formData.start_date}
-            onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-            required
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
+        <div className="grid gap-3.5 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-type" className="text-xs font-medium text-foreground">
+              Type *
+            </Label>
+            <Select
+              value={formData.type}
+              onValueChange={(value: WorkExperience['type']) =>
+                setFormData({ ...formData, type: value })
+              }
+            >
+              <SelectTrigger id="exp-type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Full-time">Full-time</SelectItem>
+                <SelectItem value="Part-time">Part-time</SelectItem>
+                <SelectItem value="Freelance">Freelance</SelectItem>
+                <SelectItem value="Internship">Internship</SelectItem>
+                <SelectItem value="Contract">Contract</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-location" className="text-xs font-medium text-foreground">
+              Location *
+            </Label>
+            <Input
+              id="exp-location"
+              value={formData.location}
+              onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+              placeholder="City, Country"
+              required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-order" className="text-xs font-medium text-foreground">
+              Display Order
+            </Label>
+            <Input
+              id="exp-order"
+              type="number"
+              value={formData.order_index}
+              onChange={(e) =>
+                setFormData({ ...formData, order_index: parseInt(e.target.value, 10) || 0 })
+              }
+            />
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="end_date" className="text-white text-sm font-medium">End Date</Label>
-          <Input
-            id="end_date"
-            type="date"
-            value={formData.end_date}
-            onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-            disabled={formData.current}
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
+
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-start" className="text-xs font-medium text-foreground">
+              Start Date *
+            </Label>
+            <Input
+              id="exp-start"
+              type="date"
+              value={formData.start_date}
+              onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-end" className="text-xs font-medium text-foreground">
+              End Date
+            </Label>
+            <Input
+              id="exp-end"
+              type="date"
+              value={formData.end_date}
+              onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+              disabled={formData.current}
+            />
+          </div>
         </div>
-        <div className="flex items-center space-x-2 pt-6">
+
+        <div className="flex items-center justify-between rounded-md border border-border bg-surface-inset px-3.5 py-2.5">
+          <div>
+            <Label htmlFor="exp-current" className="cursor-pointer text-xs font-medium text-foreground">
+              Current role
+            </Label>
+            <p className="text-[11px] text-muted-foreground">
+              Displays “Present” as the end date on your experience card.
+            </p>
+          </div>
           <Switch
-            id="current"
+            id="exp-current"
             checked={formData.current}
-            onCheckedChange={(checked) => setFormData({ ...formData, current: checked, end_date: checked ? '' : formData.end_date })}
+            onCheckedChange={(checked) =>
+              setFormData({
+                ...formData,
+                current: checked,
+                end_date: checked ? '' : formData.end_date,
+              })
+            }
           />
-          <Label htmlFor="current" className="text-white text-sm font-medium">Current Position</Label>
         </div>
-      </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="duration" className="text-white text-sm font-medium">Duration</Label>
-          <Input
-            id="duration"
-            value={formData.duration}
-            onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-            placeholder="e.g., 1+ year"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="team_size" className="text-white text-sm font-medium">Team Size</Label>
-          <Input
-            id="team_size"
-            value={formData.team_size}
-            onChange={(e) => setFormData({ ...formData, team_size: e.target.value })}
-            placeholder="e.g., Solo contractor"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-          />
-        </div>
-      </div>
+        <div className="grid gap-3.5 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-duration" className="text-xs font-medium text-foreground">
+              Duration label
+            </Label>
+            <Input
+              id="exp-duration"
+              value={formData.duration}
+              onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
+              placeholder="e.g. 6 months"
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="company_size" className="text-white text-sm font-medium">Company Size</Label>
-        <Input
-          id="company_size"
-          value={formData.company_size}
-          onChange={(e) => setFormData({ ...formData, company_size: e.target.value })}
-          placeholder="e.g., Self-employed"
-          className="bg-navy-700 border-navy-600 text-white h-9"
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-team" className="text-xs font-medium text-foreground">
+              Team Size
+            </Label>
+            <Input
+              id="exp-team"
+              value={formData.team_size}
+              onChange={(e) => setFormData({ ...formData, team_size: e.target.value })}
+              placeholder="e.g. 4 engineers"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="exp-company-size" className="text-xs font-medium text-foreground">
+              Company Size
+            </Label>
+            <Input
+              id="exp-company-size"
+              value={formData.company_size}
+              onChange={(e) => setFormData({ ...formData, company_size: e.target.value })}
+              placeholder="e.g. Startup"
+            />
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Card Photo"
+        description="Optional background/side photo displayed on the experience card."
+      >
+        <FileUpload
+          folder="experience"
+          previewMode="landscape"
+          currentImage={formData.image_url}
+          onUpload={(url) => setFormData((prev) => ({ ...prev, image_url: url }))}
+          onRemove={() => setFormData((prev) => ({ ...prev, image_url: '' }))}
         />
-      </div>
+      </FormSection>
 
-      <FileUpload
-        onUpload={(url) => setFormData({ ...formData, image_url: url })}
-        onRemove={() => setFormData({ ...formData, image_url: '' })}
-        currentImage={formData.image_url}
-        folder="experience"
-        className="space-y-2"
-      />
+      <FormSection title="Impact & Scope">
+        <BulletListEditor
+          label="Key Achievements"
+          items={formData.achievements}
+          onChange={(achievements) => setFormData({ ...formData, achievements })}
+          placeholder="Add a measurable outcome or milestone…"
+        />
 
-      <div className="space-y-2">
-        <Label className="text-white text-sm font-medium">Achievements</Label>
-        <div className="flex gap-2">
-          <Input
-            value={achievementInput}
-            onChange={(e) => setAchievementInput(e.target.value)}
-            placeholder="Add achievement"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-            onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addItem('achievements', achievementInput, setAchievementInput))}
-          />
-          <Button type="button" onClick={() => addItem('achievements', achievementInput, setAchievementInput)} variant="outline" className="h-9">
-            Add
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-2 mt-2">
-          {formData.achievements.map((item, idx) => (
-            <Badge key={idx} variant="secondary" className="flex items-center gap-1 text-xs">
-              {item}
-              <button
-                type="button"
-                onClick={() => removeItem('achievements', item)}
-                className="ml-1 hover:text-red-500"
-              >
-                ×
-              </button>
-            </Badge>
-          ))}
-        </div>
-      </div>
+        <BulletListEditor
+          label="Core Responsibilities"
+          items={formData.responsibilities}
+          onChange={(responsibilities) => setFormData({ ...formData, responsibilities })}
+          placeholder="Add a key responsibility…"
+        />
+      </FormSection>
 
-      <div className="space-y-2">
-        <Label className="text-white text-sm font-medium">Responsibilities</Label>
-        <div className="flex gap-2">
-          <Input
-            value={responsibilityInput}
-            onChange={(e) => setResponsibilityInput(e.target.value)}
-            placeholder="Add responsibility"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-            onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addItem('responsibilities', responsibilityInput, setResponsibilityInput))}
-          />
-          <Button type="button" onClick={() => addItem('responsibilities', responsibilityInput, setResponsibilityInput)} variant="outline" className="h-9">
-            Add
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-2 mt-2">
-          {formData.responsibilities.map((item, idx) => (
-            <Badge key={idx} variant="secondary" className="flex items-center gap-1 text-xs">
-              {item}
-              <button
-                type="button"
-                onClick={() => removeItem('responsibilities', item)}
-                className="ml-1 hover:text-red-500"
-              >
-                ×
-              </button>
-            </Badge>
-          ))}
-        </div>
-      </div>
+      <FormSection title="Technologies">
+        <TagInput
+          values={formData.technologies}
+          onChange={(technologies) => setFormData({ ...formData, technologies })}
+          placeholder="e.g. React, Node.js, PostgreSQL (Enter or comma to add)"
+          allowCommaSplit
+        />
+      </FormSection>
 
-      <div className="space-y-2">
-        <Label className="text-white text-sm font-medium">Technologies</Label>
-        <div className="flex gap-2">
-          <Input
-            value={techInput}
-            onChange={(e) => setTechInput(e.target.value)}
-            placeholder="Add technology"
-            className="bg-navy-700 border-navy-600 text-white h-9"
-            onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addItem('technologies', techInput, setTechInput))}
-          />
-          <Button type="button" onClick={() => addItem('technologies', techInput, setTechInput)} variant="outline" className="h-9">
-            Add
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-2 mt-2">
-          {formData.technologies.map((tech) => (
-            <Badge key={tech} variant="secondary" className="flex items-center gap-1 text-xs">
-              {tech}
-              <button
-                type="button"
-                onClick={() => removeItem('technologies', tech)}
-                className="ml-1 hover:text-red-500"
-              >
-                ×
-              </button>
-            </Badge>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex justify-end space-x-3 pt-4 border-t border-navy-600">
-        <Button type="button" variant="outline" onClick={onCancel} className="h-9" disabled={isLoading}>
+      <FormActionsFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
-        <Button type="submit" className="h-9" disabled={isLoading}>
-          {experience ? 'Update' : 'Create'} Experience
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? 'Saving…' : experience ? 'Save changes' : 'Create experience'}
         </Button>
-      </div>
+      </FormActionsFooter>
     </form>
   )
 }
-
