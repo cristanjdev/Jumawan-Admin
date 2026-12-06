@@ -46,6 +46,7 @@ const App = () => {
               <Route path="/admin/tools" element={<LazyPages.Tools />} />
               <Route path="/admin/contact" element={<LazyPages.Contact />} />
               <Route path="/admin/analytics" element={<LazyPages.Analytics />} />
+              <Route path="/admin/chatbot" element={<LazyPages.Chatbot />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/admin" replace />} />

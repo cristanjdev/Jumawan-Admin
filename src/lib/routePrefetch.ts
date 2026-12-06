@@ -12,6 +12,7 @@ const loaders = {
   '/admin/tools': () => import('@/pages/admin/ToolsPage'),
   '/admin/contact': () => import('@/pages/admin/ContactPage'),
   '/admin/analytics': () => import('@/pages/admin/AnalyticsPage'),
+  '/admin/chatbot': () => import('@/pages/admin/ChatbotPage'),
 } as const
 
 export type AdminRoutePath = keyof typeof loaders
@@ -39,4 +40,5 @@ export const LazyPages = {
   Tools: lazy(() => loaders['/admin/tools']().then((m) => ({ default: m.ToolsPage }))),
   Contact: lazy(() => loaders['/admin/contact']().then((m) => ({ default: m.ContactPage }))),
   Analytics: lazy(() => loaders['/admin/analytics']().then((m) => ({ default: m.AnalyticsPage }))),
+  Chatbot: lazy(() => loaders['/admin/chatbot']().then((m) => ({ default: m.ChatbotPage }))),
 }

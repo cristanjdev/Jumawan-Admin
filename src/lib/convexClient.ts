@@ -29,6 +29,7 @@ const ADMIN_QUERIES = new Set([
   'contactMessages:getById',
   'analytics:list',
   'analytics:getByDateRange',
+  'chatbot:settings',
 ]);
 
 /** Mutations that change snapshot content on the public portfolio site. */

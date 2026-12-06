@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Inbox,
   BarChart3,
+  Bot,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -38,6 +39,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
       { path: '/admin/about', label: 'About Carousel', icon: Images },
       { path: '/admin/skills', label: 'Skills', icon: Layers },
       { path: '/admin/tools', label: 'Tech Stack', icon: Blocks },
+      { path: '/admin/chatbot', label: 'Chatbot', icon: Bot },
     ],
   },
   {
